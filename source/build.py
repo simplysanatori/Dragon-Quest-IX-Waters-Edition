@@ -19,6 +19,7 @@ import item_icons
 import looks
 import mod
 import modifiers
+import spell_icons
 import name_bar
 import party_checks
 import customize
@@ -43,8 +44,8 @@ BUILD146 = "ac8795dfd103c9033929b1a0a382c194c351fda17fc7795c6235ac88ab92a1c1"
 BUILD147 = "7850008df8a752193c91334709583d1ad2047cdab5eeffb0e136649d35185306"
 BUILD148 = "9fd5c0d500ccec8fdc5736339ebb820f3ee13c53bf854ea8d335658fdf79d080"
 BUILD149 = "e21decd9622a620f73cabe2cc1d1b5c7f44698a66b96641f5092bcf6e3d4f1ba"
-BUILD150 = "7c5462981549c8722f58e887c4fd4592e011028f1d919ad0528ee934aca384b0"
-BUILD151 = "57c39d0746bc9b3e907516090629029ee338977fbd4aaddc1cde3fe58ce8fe79"
+BUILD150 = "c629f2b128ac656b1ad6256d50502e452c4c04213d4dc1dba04a7490f13b643e"
+BUILD151 = "d5895d6f9eca1b65310d13816f6220e063f3c525923aa5ed259f4cfaf2889ed6"
 
 
 def check(path, expected=None):
@@ -140,11 +141,14 @@ def run(args):
         print("148", check(image, None if args.custom else BUILD148))
         mod.apply149(image, zig, tmp)
         descriptions.apply(image, mod)
-        item_icons.apply(image, mod)
+        item_icons.apply(image, mod, item_icons.FIRST)
         looks.apply(image, mod)
         print("149", check(image, None if args.custom else BUILD149))
         written = modifiers.apply(image, zig, tmp, mod, 150, written)
         mod.apply150(image, zig, tmp)
+        spell_icons.apply(image, mod)
+        item_icons.apply(image, mod, item_icons.rest())
+        mod.ailments150(image)
         print("150", check(image, None if args.custom else BUILD150))
         modifiers.apply(image, zig, tmp, mod, 151, written)
         mod.apply151(image, zig, tmp)
