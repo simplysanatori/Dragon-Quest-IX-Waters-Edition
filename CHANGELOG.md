@@ -137,7 +137,8 @@
 | --- | --- |
 | 152 | A new game asks how fast battles, walking and messages should be, and how hard the game should be, right after the character’s name. All of it can be changed later in Modifiers. |
 | 152 | Difficulty in Modifiers has three choices: Original, Rebalanced and Water’s. Water’s is what was Auto, and older saves stay on it. Hard is part of Water’s now. |
-| 152 | Rebalanced: with four or more members, bosses have more HP, Defence and Agility but keep their original Attack, and with five or six they sometimes get one more turn. Minstrels learn Buff, Acceleratle, Kabuff, Magic Barrier, Oomph and Insulatle, and their buffs for one ally also reach a second one. While someone’s Attack is raised, their spells and skills with their own damage also do 10% or 20% more. Persecutter uses a Thief’s Deftness and Agility. While a Paladin lives, the party takes 15% less damage from area spells and breath attacks instead of 8%. |
+| 152 | Rebalanced: with four or more members, bosses have more HP, Defence and Agility but keep their original Attack, and with five or six they sometimes get one more turn. Minstrels learn Buff, Acceleratle, Kabuff, Magic Barrier, Oomph and Insulatle, and their buffs for one ally also reach a second one. While someone’s Attack is raised, their spells and skills with their own damage also do 10% or 20% more. Persecutter uses a Thief’s Deftness and Agility. While a Paladin lives, the party takes 15% less damage from area spells and breath attacks instead of 8%. [All numbers](#rebalanced) |
+| 152 | Rebalanced: two knives or two fans at once. With a knife or a fan equipped, the Shield tab also lists the others of its kind. The second one goes in the shield’s place and hits too, for about half the damage. |
 | 151 | In battle, the SELECT page has the effect icons and full names. Magical Mending has a column now, and Charm is with the other effects below. Effects that don’t fit on a line scroll by. How fast is a new row on the Battle page of Modifiers. |
 | 150 | In battle, the effect icons on a small card take turns if they don’t all fit: what went up, what went down, then special effects. How long a turn takes, and if all cards change together, are two new rows on the Battle page of Modifiers. |
 | 150 | In battle, an ailment icon such as poison or sleep is centred under the name and the level is hidden, like in the original game. The vocation icons and the level come back once it’s cured. |
@@ -186,6 +187,8 @@
 
 ### Enemy balance
 
+These are the numbers of Water’s, the normal difficulty. [Rebalanced](#rebalanced) has its own, and Original leaves every enemy the way it was.
+
 **Difficulty adjusts to your party at the start of each battle.** In affected areas, enemies use their original stats against one to three party members. Four members get 15% of the Build 128 boost, five get 50%, and six get 100%. Scaling is automatic.
 
 - The game counts the hero and permanent party members taking part in the fight, including fallen allies. Story guests are excluded. Four permanent members plus a guest still use the four-member tier.
@@ -207,6 +210,27 @@
 Multipliers apply to the original values. Stats are rounded once and the game’s caps still apply. The spell column scales base damage for eligible spells. Final damage also depends on the target. Unlimited MP stays unlimited.
 
 **All eleven metal slime entries keep their original HP.** The new tiers leave loot rates and EXP multipliers unchanged. Metal slimes still give roughly **3× EXP** for the same party split, counting their higher base EXP and the individual battle multiplier.
+
+### Rebalanced
+
+Rebalanced is a choice under Difficulty in Modifiers. Bosses last longer and act more often with a bigger party, but they don’t hit harder than in the original.
+
+| Party size | Boss HP | Attack | Defence | Spell base | Agility | One more turn |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| 1–3 | ×1 | ×1 | ×1 | ×1 | ×1 | Never |
+| 4 | ×2.15 | ×1 | ×1.0375 | ×1 | ×1.045 | Never |
+| 5 | ×2.8 | ×1 | ×1.125 | ×1 | ×1.15 | About every third round |
+| 6 | ×3.5 | ×1 | ×1.25 | ×1 | ×1.3 | About every second round |
+
+Bosses that already have three turns don’t get a fourth. Regular monsters have the same numbers as in Water’s, only some of the strongest in the grottoes have 1.4x that HP.
+
+- **Minstrels** learn Buff at level 6, Acceleratle at 14, Kabuff at 28, Magic Barrier at 34, Oomph at 40 and Insulatle at 45. When they raise a stat or a resistance of one ally, a second ally gets it too, the one who has the least of it. It also works with Minstrel as the second vocation.
+- **Raised Attack** also helps spells and skills with their own damage, 10% for one stage and 20% for two.
+- **Persecutter** uses a Thief’s Deftness and half their Agility when that does more damage.
+- **Paladins** lower the damage of area spells and breath attacks by 15% for the whole party, instead of 8%.
+- **Two knives or two fans** can be used at once. The second one goes in the shield’s place, so there’s no shield. Its own Attack counts for the second hit only, that hit does half the damage, and it never does more than half of what the main hand would. Skills with the knife or the fan hit twice too. It goes back in the bag when the main weapon is something else.
+
+Spells a Minstrel has learned stay when the difficulty changes.
 
 <details>
 <summary>Archive · v0.10.0-beta.4 and earlier · builds 57–69</summary>
@@ -371,7 +395,8 @@ This archive describes earlier releases. See the current compatibility notes and
 | --- | --- |
 | 152 | Une nouvelle partie demande la vitesse des combats, de la marche et des messages, puis la difficulté, juste après le nom du personnage. Tout peut être changé plus tard dans Modificateurs. |
 | 152 | La difficulté des Modificateurs a trois choix : Origine, Équilibré et Water’s. Water’s est l’ancien Auto, et les anciennes sauvegardes y restent. Difficile fait maintenant partie de Water’s. |
-| 152 | Équilibré : à quatre membres ou plus, les boss ont plus de PV, de défense et d’agilité mais gardent leur attaque d’origine, et à cinq ou six ils jouent parfois une fois de plus. Les troubadours apprennent Protection, Superaccéléro, Mégaprotection, Barrière magique, Décuplo et Superisolation, et leurs bonus pour un allié en touchent aussi un deuxième. Tant que l’attaque d’un membre est augmentée, ses sorts et aptitudes qui ont leurs propres dégâts en font aussi 10 % ou 20 % de plus. Persécutter utilise la dextérité et l’agilité du voleur. Tant qu’un paladin est en vie, les sorts et souffles de zone infligent 15 % de dégâts en moins à toute l’équipe au lieu de 8 %. |
+| 152 | Équilibré : à quatre membres ou plus, les boss ont plus de PV, de défense et d’agilité mais gardent leur attaque d’origine, et à cinq ou six ils jouent parfois une fois de plus. Les troubadours apprennent Protection, Superaccéléro, Mégaprotection, Barrière magique, Décuplo et Superisolation, et leurs bonus pour un allié en touchent aussi un deuxième. Tant que l’attaque d’un membre est augmentée, ses sorts et aptitudes qui ont leurs propres dégâts en font aussi 10 % ou 20 % de plus. Persécutter utilise la dextérité et l’agilité du voleur. Tant qu’un paladin est en vie, les sorts et souffles de zone infligent 15 % de dégâts en moins à toute l’équipe au lieu de 8 %. [Tous les chiffres](#équilibré) |
+| 152 | Équilibré : deux couteaux ou deux éventails à la fois. Avec un couteau ou un éventail en main, l’onglet des boucliers montre aussi les autres du même type. Le deuxième prend la place du bouclier et frappe aussi, pour environ la moitié des dégâts. |
 | 151 | En combat, la page SELECT affiche les icônes d’effet et les noms complets. La magie curative a maintenant sa colonne, et le charme est avec les autres effets en dessous. Les effets qui ne tiennent pas sur une ligne défilent. Une nouvelle ligne de la page Combat des Modificateurs règle la vitesse. |
 | 150 | En combat, les icônes d’effet d’un petit cadre s’affichent à tour de rôle si elles ne tiennent pas toutes : ce qui a augmenté, ce qui a baissé, puis les effets spéciaux. Deux nouvelles lignes de la page Combat des Modificateurs règlent la durée de chaque tour et si tous les cadres changent ensemble. |
 | 150 | En combat, l’icône d’une altération comme le poison ou le sommeil est centrée sous le nom et le niveau est masqué, comme dans le jeu d’origine. Les icônes de vocation et le niveau reviennent une fois l’altération guérie. |
@@ -420,6 +445,8 @@ This archive describes earlier releases. See the current compatibility notes and
 
 ### Équilibrage des ennemis
 
+Ce sont les chiffres de Water’s, la difficulté normale. [Équilibré](#équilibré) a les siens, et Origine laisse tous les ennemis comme dans le jeu d’origine.
+
 **La difficulté s’adapte à ton groupe au début de chaque combat.** Dans les zones concernées, les ennemis gardent leurs statistiques d’origine face à un groupe d’un à trois personnages. Les ennemis reçoivent 15 % du renforcement de la v128 à quatre, 50 % à cinq et 100 % à six. Aucune option à activer.
 
 - Le jeu compte le héros et les équipiers permanents qui participent au combat, même K.O. Les invités du scénario sont exclus. Un groupe de quatre accompagné d’un invité reste donc au palier de quatre.
@@ -441,6 +468,27 @@ This archive describes earlier releases. See the current compatibility notes and
 Le tableau donne les multiplicateurs appliqués aux valeurs d’origine. Le jeu arrondit les caractéristiques une fois et respecte les plafonds du moteur. La colonne « Base des sorts » indique le multiplicateur des dégâts de base pour les sorts qui bénéficient du bonus. Les dégâts finaux dépendent aussi de la cible. Les PM illimités restent illimités.
 
 **Les onze fiches de gluants métalliques gardent leurs PV d’origine.** Ces paliers ne modifient ni les taux de butin ni les multiplicateurs d’EXP. À partage identique, le bonus de base des gluants métalliques et le multiplicateur individuel de combat donnent toujours environ **×3 d’EXP**.
+
+### Équilibré
+
+Équilibré est un choix de la difficulté dans Modificateurs. Avec un groupe plus grand, les boss tiennent plus longtemps et agissent plus souvent, sans frapper plus fort que dans le jeu d’origine.
+
+| Effectif | PV des boss | Attaque | Défense | Base des sorts | Agilité | Un tour de plus |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| 1 à 3 | ×1 | ×1 | ×1 | ×1 | ×1 | Jamais |
+| 4 | ×2,15 | ×1 | ×1,0375 | ×1 | ×1,045 | Jamais |
+| 5 | ×2,8 | ×1 | ×1,125 | ×1 | ×1,15 | Environ un tour sur trois |
+| 6 | ×3,5 | ×1 | ×1,25 | ×1 | ×1,3 | Environ un tour sur deux |
+
+Les boss qui jouent déjà trois fois n’ont pas de quatrième action. Les monstres ordinaires ont les mêmes chiffres qu’avec Water’s. Seuls certains des plus forts des antres ont 1,4 fois ces PV.
+
+- **Les troubadours** apprennent Protection au niveau 6, Superaccéléro au 14, Mégaprotection au 28, Barrière magique au 34, Décuplo au 40 et Superisolation au 45. Quand ils augmentent une statistique ou une résistance d’un allié, un deuxième en profite aussi, celui qui en a le moins. Cela marche aussi avec le troubadour en vocation secondaire.
+- **Une attaque augmentée** aide aussi les sorts et aptitudes qui ont leurs propres dégâts, de 10 % pour un niveau et 20 % pour deux.
+- **Persécutter** utilise la dextérité et la moitié de l’agilité du voleur quand cela fait plus de dégâts.
+- **Les paladins** réduisent de 15 % les dégâts des sorts et souffles de zone pour toute l’équipe, au lieu de 8 %.
+- **Deux couteaux ou deux éventails** peuvent être équipés à la fois. Le deuxième prend la place du bouclier. Son attaque ne compte que pour le deuxième coup, qui fait la moitié des dégâts et jamais plus de la moitié de ceux de la main principale. Les aptitudes au couteau ou à l’éventail frappent deux fois aussi. Il retourne dans le sac quand l’arme principale est d’un autre type.
+
+Les sorts appris par un troubadour restent quand la difficulté change.
 
 <details>
 <summary>Archives · v0.10.0-beta.4 et versions antérieures · versions 57 à 69</summary>
