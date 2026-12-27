@@ -11,34 +11,37 @@ import zlib
 import looks
 from modifiers import LOADER, STATE, _section
 
-# The page's name, its question, and every choice with what it does. The names are the Modifiers menu's.
+# The page's name in the list, its heading, and every choice with what it does. The names are the Modifiers menu's.
 SPEEDS = ("1x", "1.5x", "2x", "2.5x", "3x")
 TEXT = {
-    "en": ("Choose your settings.", "You can change these settings any time under Modifiers in the Misc. menu.", (
-        ("Battle Speed", "How fast should battles play?", SPEEDS,
+    "en": ("Choose your settings.", ("You can change these settings any time under Modifiers in the Misc. menu.",
+                                     "Documentation is where you downloaded the mod."), (
+        ("Battle Speed", "Battle Speed", SPEEDS,
          ["Battles play at normal speed."] + [f"Battles play at {speed} speed." for speed in SPEEDS[1:]]),
-        ("Walking Speed", "How fast should you walk?", SPEEDS,
+        ("Walking Speed", "Walking Speed", SPEEDS,
          ["You walk at normal speed."] + [f"You walk at {speed} speed." for speed in SPEEDS[1:]]),
-        ("Message Speed", "How fast should messages appear?", ("Normal", "Fast", "Instant"),
-         ["Text appears at normal speed.", "Text appears faster.", "Text appears all at once."]),
-        ("Difficulty", "How hard should the game be?", ("Original", "Rebalanced", "Draconian"),
+        ("Message Speed", "Message Speed", ("Normal", "Fast", "Instant"),
+         ["Text appears this fast when people talk to you. Try each one to see the difference."] * 3),
+        ("Difficulty", "Difficulty", ("Original", "Rebalanced", "Water<1>s"),
          ["Enemies keep their original stats.",
-          "Bosses last longer, and Minstrels, Paladins and Thieves are stronger.",
+          "Vocations are rebalanced, and bosses get extra HP and turns based on party size.",
           "Enemies get stronger with a party of four or more."]))),
     "fr": ("Choisir les r<'e>glages",
-           "Vous pouvez changer ces r<'e>glages <`a> tout moment dans Modificateurs, au menu Divers.", (
-        ("Combat", "Quelle vitesse pour les combats ?", SPEEDS,
+           ("Vous pouvez changer ces r<'e>glages <`a> tout moment dans Modificateurs, au menu Divers.",
+            "Documentation sur la page de t<'e>l<'e>chargement."), (
+        ("Combat", "Vitesse des combats", SPEEDS,
          ["Les combats se jouent <`a> la vitesse normale."]
          + [f"Les combats se jouent {speed} plus vite." for speed in SPEEDS[1:]]),
-        ("Marche", "Quelle vitesse pour la marche ?", SPEEDS,
+        ("Marche", "Vitesse de marche", SPEEDS,
          ["Vous marchez <`a> la vitesse normale."] + [f"Vous marchez {speed} plus vite." for speed in SPEEDS[1:]]),
-        ("Messages", "Quelle vitesse pour les messages ?", ("Normal", "Rapide", "Direct"),
-         ["Le texte d<'e>file normalement.", "Le texte d<'e>file plus vite.", "Le texte s<1>affiche d<1>un coup."]),
-        ("Difficult<'e>", "Quelle difficult<'e> voulez-vous ?", ("Origine", "<'E>quilibr<'e>", "Draconien"),
+        ("Messages", "Vitesse des messages", ("Normal", "Rapide", "Direct"),
+         ["Le texte s<1>affiche <`a> cette vitesse quand on vous parle. Essayez-les pour comparer."] * 3),
+        ("Difficult<'e>", "Difficult<'e>", ("Origine", "<'E>quilibr<'e>", "Water<1>s"),
          ["Les ennemis gardent leurs stats d<1>origine.",
-          "Les boss durent plus longtemps. Troubadours, paladins et voleurs sont plus forts.",
+          "Vocations r<'e><'e>quilibr<'e>es. Les boss ont plus de PV et de tours selon la taille du groupe.",
           "Les ennemis sont plus forts d<`e>s quatre h<'e>ros."]))),
 }
+ABOUT_Y, LINE = 84, 13      # Where new_game152.c expects the description
 
 
 class Font:
@@ -194,7 +197,7 @@ class Pages:
             names = [name for name, _ in archive(raw)[1]]
             return looks._Page(raw, archive, names.index(f"bg_cm_{name}{end}.pac"))
 
-        self.title, self.note, self.pages = TEXT[language]
+        self.title, self.notes, self.pages = TEXT[language]
         self.colon = " :" if language == "fr" else ":"
         self.sans, self.serif = (Font(read(f"data/pack_lv5/fi_{font}.bin"), read(f"data/pack_lv5/fd_{font}.bin"))
                                  for font in ("s7", "me"))
@@ -254,7 +257,7 @@ class Pages:
 
     def page(self, number, value):
         """A page on the bottom screen."""
-        name, question, choices, about = self.pages[number]
+        name, heading, choices, about = self.pages[number]
         screen = self.paper.copy()
         screen.paste(self.numbers[number], 15, 9, (15, 9, 12, 13))
         screen.fill(29, 10, 74, 12, BODY)
@@ -262,9 +265,9 @@ class Pages:
         for row in screen.rows[10:22]:      # The pages before this one
             row[184:184 + 16 * number] = [DONE if colour == FAINT else colour for colour in row[184:184 + 16 * number]]
         screen.put(self.tabs[number], 184 + 16 * number, 8)
-        screen.write(self.serif, question, 128, 43, WHITE, 1)
+        screen.write(self.serif, heading, 128, 40, WHITE, 1)
         wide = 36 if len(choices) == 5 else 64
-        x, y = 128 - (wide * len(choices) + 6 * (len(choices) - 1)) // 2, 66
+        x, y = 128 - (wide * len(choices) + 6 * (len(choices) - 1)) // 2, 60
         for n, choice in enumerate(choices):
             screen.fill(x, y, wide, 16, KEY)
             screen.write(self.serif, choice, x + wide // 2, y + 2, YELLOW if n == value else WHITE, 1)
@@ -272,11 +275,15 @@ class Pages:
                 for corner, (u, v) in zip(self.corners, ((-5, -5), (wide - 3, -5), (-5, 12), (wide - 3, 12))):
                     screen.put(corner, x + u, y + v)
             x += wide + 6
-        for n, line in enumerate(self.sans.lines(about[value], 222)):
-            screen.write(self.sans, line, 128, 94 + 13 * n, WHITE, 1)
-        screen.fill(24, 124, 208, 1, 0x318C)
-        for n, line in enumerate(self.sans.lines(self.note, 222)):
-            screen.write(self.sans, line, 128, 131 + 13 * n, DONE, 1)
+        lines = self.sans.lines(about[value], 216)
+        assert len(lines) <= 2, lines
+        for n, line in enumerate(lines):
+            screen.write(self.sans, line, 128, ABOUT_Y + LINE * n, WHITE, 1)
+        screen.fill(24, 112, 208, 1, 0x318C)
+        lines = [line for note in self.notes for line in self.sans.lines(note, 222)]
+        assert len(lines) == 3, lines
+        for n, line in enumerate(lines):
+            screen.write(self.sans, line, 128, 117 + LINE * n, DONE, 1)
         screen.put(self.confirm, 142, 169)
         if number:
             screen.put(self.back, 200, 169)
@@ -378,8 +385,9 @@ def _file(pages):
                 maps += struct.pack("<768H", *(cell + LAST_START * last for cell in bottom.cells(screen)))
         sets.append(b"".join(bottom.data))
     top_tiles = b"".join(top.data)
-    colours, colours2 = (b"".join(struct.pack("<16H", 0, *palette, *[0] * (15 - len(palette))) for palette in one.palettes)
-                         for one in (top, bottom))
+    # The first colour is behind everything. On the lower screen it's the window's, for the text that isn't there yet.
+    colours, colours2 = (b"".join(struct.pack("<16H", behind, *palette, *[0] * (15 - len(palette))) for palette in one.palettes)
+                         for one, behind in ((top, 0), (bottom, BODY)))
     # Where each part goes, and how much fits there. All of this is free while the creator is open.
     parts = ((0x06004000, 0x4000, top_tiles[:512 * 32]), (0x06008800, 0x3800, top_tiles[512 * 32:]),
              (0x0600D000, 0x600, back), (0x0600D800, 0x600, head), (0x0600E000, 0x600, head),
@@ -405,6 +413,7 @@ CODE, CODE_END = 0x027B04E4, 0x027B0B78     # Build 79's code for a second vocat
 
 
 def _build(zig, work, source, choice):
+    """The code, in the short form of instructions (Thumb), and where its two functions are."""
     folder = work / "b152"
     folder.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ)
@@ -414,7 +423,7 @@ def _build(zig, work, source, choice):
     def run(*args):
         subprocess.run([str(zig), *map(str, args)], check=True, env=env)
 
-    run("cc", "-target", "arm-freestanding-eabi", "-mcpu=arm946e_s", "-marm", "-Oz", "-fno-builtin",
+    run("cc", "-target", "thumb-freestanding-eabi", "-mcpu=arm946e_s", "-mthumb", "-Oz", "-fno-builtin",
         "-ffreestanding", "-fno-stack-protector", "-fno-unwind-tables", "-fno-asynchronous-unwind-tables",
         "-fno-jump-tables", "-Wall", "-Wextra", "-Werror", "-c", source, "-o", folder / "new_game.o")
     (folder / "new_game.ld").write_text(f"""choice = {choice:#x};
@@ -426,7 +435,9 @@ SECTIONS {{
     run("ld.lld", "-T", folder / "new_game.ld", folder / "new_game.o", "-o", folder / "new_game.elf")
     run("objcopy", "-O", "binary", "--only-section=.text", folder / "new_game.elf", folder / "new_game.bin")
     code = (folder / "new_game.bin").read_bytes()
-    return code, struct.unpack_from("<2I", code)
+    entries = struct.unpack_from("<2I", code)
+    assert all(entry & 1 for entry in entries)
+    return code, [entry - 1 for entry in entries]
 
 
 def apply(source, zig, work, mod):
@@ -438,6 +449,8 @@ def apply(source, zig, work, mod):
     for language in TEXT:
         files[language] = _file(Pages(rom.getFileByName, mod.archive, language))
         packed = _archive("pages.pac", files[language])
+        # The game reads the file into one buffer and unpacks it right behind. It can be this small.
+        assert len(packed) + len(files[language]) <= 0x28000, (len(packed), len(files[language]))
         assert mod.archive(packed) == (0, [("pages.pac", files[language])])
         files[language] = packed
     water = next(folder for name, folder in rom.filenames.folders if name == "water")
@@ -448,14 +461,14 @@ def apply(source, zig, work, mod):
 
     code, (start, step) = _build(zig, work, mod.NATIVE / "new_game152.c", STATE + 4)
     at = CODE + len(code)
-    code += asm(f"cmp r0,#0x10; bne 0x02187b00; mov r0,sl; bl {step}; b 0x02187b00", at)
+    code += asm(f"cmp r0,#0x10; bne 0x02187b00; mov r0,sl; blx {step}; b 0x02187b00", at)
     assert len(code) <= CODE_END - CODE, len(code)
     # The function before ends with this address, and Build 79's next one that's still in use starts at the end.
     assert arm9[CODE - 4 - resident:][:4] == struct.pack("<I", 0x02083CB0)
     arm9[CODE - resident:CODE - resident + len(code)] = code
 
     # After Yes, and every frame from then on
-    for place, old, new in ((0x0218769C, "bl 0x021855dc", f"bl {start}"), (0x02187A3C, "bne 0x02187b00", f"bne {at}")):
+    for place, old, new in ((0x0218769C, "bl 0x021855dc", f"blx {start}"), (0x02187A3C, "bne 0x02187b00", f"bne {at}")):
         mod._patch_buf142(creator, ovs[9].ramAddress, place, asm(old, place), asm(new, place), "new game questions")
     ovs[9].data = bytes(creator)
     rom.files[ovs[9].fileID] = ovs[9].save(compress=ovs[9].compressed)

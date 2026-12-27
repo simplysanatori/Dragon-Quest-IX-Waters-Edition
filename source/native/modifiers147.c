@@ -57,7 +57,7 @@ __attribute__((section(".bss.mods"))) static struct {u8 choice[16],page,phase,ha
 /* The choices of a row. In multiplayer every row is on its normal choice. */
 static u32 multiplayer(void){return FN(0x0202b7e8,u32)(FN(0x0202ae28,void)());}
 static u32 chosen(u32 row){
-#ifdef BUILD152    /* Saves from before have 1 for Original, and 2 for Hard, which is part of Draconian now */
+#ifdef BUILD152    /* Saves from before have 1 for Original, and 2 for Hard, which is part of Water's now */
     if(row==DIFFICULTY)return (2|0<<2|2<<4|1<<6)>>(mods.choice[row]&3)*2&3;
 #endif
     u32 value=mods.choice[row]^rules[row].normal;
@@ -163,7 +163,7 @@ PART(".names") static const char names_en[]=
     "Item Drops (#)\0" "None\0" "1x\0" "2x\0" "4x\0" "8x\0"
     "Battle Speed\0" S5 "Walking Speed\0" S5 "Message Speed\0" "Normal\0" "Fast\0" "Instant\0"
 #ifdef BUILD152
-    "Difficulty\0" "Original\0" "Rebalanced\0" "Draconian\0"
+    "Difficulty\0" "Original\0" "Rebalanced\0" "Water<1>s\0"
 #else
     "Difficulty\0" "Auto\0" "Original\0" "Hard\0"
 #endif
@@ -182,7 +182,7 @@ PART(".names") static const char names_fr[]=
     "Objets (#)\0" "Rien\0" "1x\0" "2x\0" "4x\0" "8x\0"
     "Combat\0" S5 "Marche\0" S5 "Messages\0" "Normal\0" "Rapide\0" "Direct\0"
 #ifdef BUILD152
-    "Difficult<'e>\0" "Origine\0" "<'E>quilibr<'e>\0" "Draconien\0"
+    "Difficult<'e>\0" "Origine\0" "<'E>quilibr<'e>\0" "Water<1>s\0"
 #else
     "Difficult<'e>\0" "Auto\0" "Origine\0" "Difficile\0"
 #endif
@@ -206,7 +206,7 @@ PART(".tips") static const char tips_en[]=
     SPEED("Battles play") SPEED("You walk")
     "Text appears at normal speed.\0" "Text appears faster.\0" "Text appears all at once.\0"
 #ifdef BUILD152
-    "Enemies keep their original stats.\0" "Bosses last longer, and Minstrels, Paladins and Thieves are stronger.\0"
+    "Enemies keep their original stats.\0" "Vocations are rebalanced, and bosses get extra HP and turns based on party size.\0"
     "Enemies get stronger with a party of four or more.\0"
 #else
     "Enemies get stronger with a party of four or more.\0" "Enemies keep their original stats.\0"
@@ -237,7 +237,7 @@ PART(".tips_fr") static const char tips_fr[]=
     SPEED("Les combats se jouent") SPEED("Vous marchez")
     "Le texte d<'e>file normalement.\0" "Le texte d<'e>file plus vite.\0" "Le texte s<1>affiche d<1>un coup.\0"
 #ifdef BUILD152
-    "Les ennemis gardent leurs stats d<1>origine.\0" "Les boss durent plus longtemps. Troubadours, paladins et voleurs sont plus forts.\0"
+    "Les ennemis gardent leurs stats d<1>origine.\0" "Vocations r<'e><'e>quilibr<'e>es. Les boss ont plus de PV et de tours selon la taille du groupe.\0"
     "Les ennemis sont plus forts d<`e>s quatre h<'e>ros.\0"
 #else
     "Les ennemis sont plus forts d<`e>s quatre h<'e>ros.\0" "Les ennemis gardent leurs stats d<1>origine.\0"
@@ -320,7 +320,7 @@ MENU static void cursor(u8 *manager,u32 rows,u32 at){
 }
 /* The middle of every choice's column, and the first line of the rows. */
 #ifdef BUILD150
-#ifdef BUILD152    /* Draconian is wider */
+#ifdef BUILD152    /* Rebalanced is wider */
 static const u8 columns[4][5]={{124,182},{103,156,211},{106,142,179,215},{106,133,160,188,215}};
 #else
 static const u8 columns[4][5]={{124,182},{106,160,215},{106,142,179,215},{106,133,160,188,215}};
