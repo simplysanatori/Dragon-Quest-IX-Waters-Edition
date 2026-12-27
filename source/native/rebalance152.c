@@ -15,9 +15,15 @@ typedef unsigned int u32;
 #define FN(n,...) ((u32(*)(__VA_ARGS__))(n))
 #define USED __attribute__((used))
 
-extern u32 rebalanced(void);
+extern u8 is_rebalanced[];    /* In the Modifiers menu */
+/* Hidden from the compiler, which would call these directly and never leave the short form of instructions */
+static inline u32 far(const void *p){__asm__("":"+l"(p));return (u32)p;}
+#define rebalanced() FN(far(is_rebalanced),void)()
 enum {THIEF=5,MINSTREL=6,PERSECUTTER=80};
 
+/* The DS has its own function to divide. */
+__attribute__((naked,used)) void __aeabi_uidiv(void){__asm__("swi #9\n bx lr");}
+__attribute__((naked,used)) void __aeabi_idiv(void){__asm__("swi #9\n bx lr");}
 static u32 game(void){return FN(0x200f398,void)();}
 static u32 random(u32 n){return FN(0x2032380,u32)(n);}
 static u32 min(u32 a,u32 b){return a<b?a:b;}

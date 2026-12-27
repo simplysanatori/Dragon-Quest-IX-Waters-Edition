@@ -21,6 +21,7 @@ import mod
 import modifiers
 import new_game
 import rebalance
+import two_weapons
 import spell_icons
 import name_bar
 import party_checks
@@ -157,7 +158,8 @@ def run(args):
         mod.apply151(image, zig, tmp)
         print("151", check(image, None if args.custom else BUILD151))
         written = modifiers.apply(image, zig, tmp, mod, 152, written)
-        rebalance.apply(image, zig, tmp, mod, written["rebalanced"])
+        places = rebalance.apply(image, zig, tmp, mod, written["rebalanced"])
+        two_weapons.apply(image, zig, tmp, mod, written["rebalanced"], *places)
         new_game.apply(image, zig, tmp, mod)
         print("152", check(image, None if args.custom else BUILD152))
         if args.custom:

@@ -14,34 +14,42 @@ from modifiers import LOADER, STATE, _section
 # The page's name in the list, its heading, and every choice with what it does. The names are the Modifiers menu's.
 SPEEDS = ("1x", "1.5x", "2x", "2.5x", "3x")
 TEXT = {
-    "en": ("Choose your settings.", ("You can change these settings any time under Modifiers in the Misc. menu.",
-                                     "Documentation is where you downloaded the mod."), (
+    "en": ("Choose your settings.",
+           "You can change these settings any time under Modifiers in the Misc. menu.", (
         ("Battle Speed", "Battle Speed", SPEEDS,
          ["Battles play at normal speed."] + [f"Battles play at {speed} speed." for speed in SPEEDS[1:]]),
         ("Walking Speed", "Walking Speed", SPEEDS,
          ["You walk at normal speed."] + [f"You walk at {speed} speed." for speed in SPEEDS[1:]]),
         ("Message Speed", "Message Speed", ("Normal", "Fast", "Instant"),
-         ["Text appears this fast when people talk to you. Try each one to see the difference."] * 3),
+         ["This is how fast text appears when people talk to you."] * 3),
         ("Difficulty", "Difficulty", ("Original", "Rebalanced", "Water<1>s"),
-         ["Enemies keep their original stats.",
-          "Vocations are rebalanced, and bosses get extra HP and turns based on party size.",
-          "Enemies get stronger with a party of four or more."]))),
+         ["Enemies keep their original stats, with any party size.",
+          "Vocations are rebalanced. Bosses get extra HP and turns based on party size, but don<1>t hit harder than "
+          "in the original. Minstrels learn buff spells, Paladins protect the party better, and two knives or two "
+          "fans can be used at once.",
+          "Enemies get stronger with four or more members. With six, bosses have 2.5x the HP and 2x the Attack and "
+          "Defence. Other monsters have 1.5x the HP, 1.4x the Attack and 1.25x the Defence."]))),
     "fr": ("Choisir les r<'e>glages",
-           ("Vous pouvez changer ces r<'e>glages <`a> tout moment dans Modificateurs, au menu Divers.",
-            "Documentation sur la page de t<'e>l<'e>chargement."), (
+           "Vous pouvez changer ces r<'e>glages <`a> tout moment dans Modificateurs, au menu Divers.", (
         ("Combat", "Vitesse des combats", SPEEDS,
          ["Les combats se jouent <`a> la vitesse normale."]
          + [f"Les combats se jouent {speed} plus vite." for speed in SPEEDS[1:]]),
         ("Marche", "Vitesse de marche", SPEEDS,
          ["Vous marchez <`a> la vitesse normale."] + [f"Vous marchez {speed} plus vite." for speed in SPEEDS[1:]]),
         ("Messages", "Vitesse des messages", ("Normal", "Rapide", "Direct"),
-         ["Le texte s<1>affiche <`a> cette vitesse quand on vous parle. Essayez-les pour comparer."] * 3),
+         ["Le texte s<1>affiche <`a> cette vitesse quand on vous parle."] * 3),
         ("Difficult<'e>", "Difficult<'e>", ("Origine", "<'E>quilibr<'e>", "Water<1>s"),
-         ["Les ennemis gardent leurs stats d<1>origine.",
-          "Vocations r<'e><'e>quilibr<'e>es. Les boss ont plus de PV et de tours selon la taille du groupe.",
-          "Les ennemis sont plus forts d<`e>s quatre h<'e>ros."]))),
+         ["Les ennemis gardent leurs stats d<1>origine, quelle que soit la taille du groupe.",
+          "Vocations r<'e><'e>quilibr<'e>es. Les boss ont plus de PV et de tours selon la taille du groupe, sans "
+          "frapper plus fort que dans l<1>original. Les troubadours apprennent des sorts de soutien, les paladins "
+          "prot<`e>gent mieux le groupe, et on peut tenir deux couteaux ou deux <'e>ventails.",
+          "Les ennemis sont plus forts d<`e>s quatre h<'e>ros. <`A> six, les boss ont 2.5x les PV et 2x l<1>attaque "
+          "et la d<'e>fense. Les autres monstres ont 1.5x les PV, 1.4x l<1>attaque et 1.25x la d<'e>fense."]))),
 }
-ABOUT_Y, LINE = 84, 13      # Where new_game152.c expects the description
+LINE = 13
+# The descriptions have their own layer: tiles from the left edge, how far down the first line is, and how far
+# apart the lines are. Three lines show at a time, new_game152.c moves the rest up slowly.
+ABOUT_WIDE, ABOUT_Y, ABOUT_LINE, ABOUT_ROWS = 28, 4, 14, 11
 
 
 class Font:
@@ -197,7 +205,7 @@ class Pages:
             names = [name for name, _ in archive(raw)[1]]
             return looks._Page(raw, archive, names.index(f"bg_cm_{name}{end}.pac"))
 
-        self.title, self.notes, self.pages = TEXT[language]
+        self.title, self.note, self.pages = TEXT[language]
         self.colon = " :" if language == "fr" else ":"
         self.sans, self.serif = (Font(read(f"data/pack_lv5/fi_{font}.bin"), read(f"data/pack_lv5/fd_{font}.bin"))
                                  for font in ("s7", "me"))
@@ -257,7 +265,7 @@ class Pages:
 
     def page(self, number, value):
         """A page on the bottom screen."""
-        name, heading, choices, about = self.pages[number]
+        name, heading, choices, _ = self.pages[number]
         screen = self.paper.copy()
         screen.paste(self.numbers[number], 15, 9, (15, 9, 12, 13))
         screen.fill(29, 10, 74, 12, BODY)
@@ -275,19 +283,25 @@ class Pages:
                 for corner, (u, v) in zip(self.corners, ((-5, -5), (wide - 3, -5), (-5, 12), (wide - 3, 12))):
                     screen.put(corner, x + u, y + v)
             x += wide + 6
-        lines = self.sans.lines(about[value], 216)
-        assert len(lines) <= 2, lines
+        screen.fill(24, 128, 208, 1, 0x318C)
+        lines = self.sans.lines(self.note, 222)
+        assert len(lines) == 2, lines
         for n, line in enumerate(lines):
-            screen.write(self.sans, line, 128, ABOUT_Y + LINE * n, WHITE, 1)
-        screen.fill(24, 112, 208, 1, 0x318C)
-        lines = [line for note in self.notes for line in self.sans.lines(note, 222)]
-        assert len(lines) == 3, lines
-        for n, line in enumerate(lines):
-            screen.write(self.sans, line, 128, 117 + LINE * n, DONE, 1)
+            screen.write(self.sans, line, 128, 133 + LINE * n, DONE, 1)
         screen.put(self.confirm, 142, 169)
         if number:
             screen.put(self.back, 200, 169)
         return screen
+
+    def about(self, number, value):
+        """A description: how many lines it has, and one bit for each pixel, tile by tile."""
+        lines = self.sans.lines(self.pages[number][3][value], 216)
+        dots = {(ABOUT_WIDE * 4 - self.sans.lay(line)[0] // 2 + x, ABOUT_Y + ABOUT_LINE * n + y)
+                for n, line in enumerate(lines) for x, y in self.sans.lay(line)[1]}
+        rows = max(y for _, y in dots) // 8 + 1
+        assert rows <= ABOUT_ROWS, lines
+        return len(lines), bytes(sum(((8 * u + x, 8 * v + y) in dots) << x for x in range(8))
+                                 for v in range(rows) for u in range(ABOUT_WIDE) for y in range(8))
 
 
 def _apart(a, b):
@@ -360,6 +374,7 @@ class _Tiles:
 
 FILE = "water/new_game/{}.gp2"
 TOP_GAP, LAST_START = 64, 160       # Tiles that aren't free
+ABOUT_TILE = 672                    # The first tile of a description
 
 
 def _file(pages):
@@ -388,10 +403,26 @@ def _file(pages):
     # The first colour is behind everything. On the lower screen it's the window's, for the text that isn't there yet.
     colours, colours2 = (b"".join(struct.pack("<16H", behind, *palette, *[0] * (15 - len(palette))) for palette in one.palettes)
                          for one, behind in ((top, 0), (bottom, BODY)))
+    # The descriptions go into two gaps. For each choice there's where its description is, and in the lowest three
+    # bits how many lines it has. The layer's tiles are in order, and new_game152.c draws them from the bits.
+    gaps, places, about = [[0x0600A300, 0x0600C000, b""], [0x0620D800, 0x0620E800, b""]], {}, {}
+    texts = {state: pages.about(*state) for state in states}
+    for count, bits in sorted(set(texts.values()), key=lambda text: (-len(text[1]), text)):
+        gap = next(gap for gap in gaps if gap[0] + len(gap[2]) + len(bits) <= gap[1])
+        places[count, bits] = gap[0] + len(gap[2]) | count
+        gap[2] += bits
+    white = next(n for n, palette in enumerate(bottom.palettes) if WHITE in palette)
+    layer = [ABOUT_TILE - 1] * 0x3D0
+    for at in range(ABOUT_WIDE * ABOUT_ROWS):
+        layer[at // ABOUT_WIDE * 32 + at % ABOUT_WIDE] = ABOUT_TILE + at | white << 12
+    layer = struct.pack("<976H17I", *layer, *(places[texts[state]] for state in states),
+                        bottom.palettes[white].index(WHITE) + 1)
+    blank = 0x06210000 + 32 * (ABOUT_TILE - 1)
     # Where each part goes, and how much fits there. All of this is free while the creator is open.
-    parts = ((0x06004000, 0x4000, top_tiles[:512 * 32]), (0x06008800, 0x3800, top_tiles[512 * 32:]),
+    parts = ((0x06004000, 0x4000, top_tiles[:512 * 32]), (0x06008800, 0x1B00, top_tiles[512 * 32:]),
              (0x0600D000, 0x600, back), (0x0600D800, 0x600, head), (0x0600E000, 0x600, head),
-             (0x06208000, 0x6800, sets[0]), (0x06211400, 0x6C00, sets[1]),
+             (0x06208000, 0x5000, sets[0]), (0x06211400, blank - 0x06211400, sets[1]), (blank, 32, bytes(32)),
+             (0x0620D000, 0x800, layer), *((at, end - at, data) for at, end, data in gaps),
              (0x06218C00, 0x7400 - 512, maps + strips), (0x05000000, 512, colours), (0x05000400, 512, colours2))
     for _, room, data in parts:
         assert len(data) <= room and not len(data) % 4, (len(data), room)

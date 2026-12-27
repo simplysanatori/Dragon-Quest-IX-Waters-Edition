@@ -23,10 +23,10 @@ def _build(zig, work, source, rebalanced):
     def run(*args):
         subprocess.run([str(zig), *map(str, args)], check=True, env=env)
 
-    run("cc", "-target", "arm-freestanding-eabi", "-mcpu=arm946e_s", "-marm", "-Oz", "-fno-builtin",
+    run("cc", "-target", "thumb-freestanding-eabi", "-mcpu=arm946e_s", "-mthumb", "-Oz", "-fno-builtin",
         "-ffreestanding", "-fno-stack-protector", "-fno-unwind-tables", "-fno-asynchronous-unwind-tables",
         "-fno-jump-tables", "-Wall", "-Wextra", "-Werror", "-c", source, "-o", folder / "rebalance.o")
-    (folder / "rebalance.ld").write_text(f"""rebalanced = {rebalanced:#x};
+    (folder / "rebalance.ld").write_text(f"""is_rebalanced = {rebalanced:#x};
 SECTIONS {{
   . = {CODE:#x}; .text : {{ KEEP(*(.start)) *(.text .text.*) *(.rodata .rodata.*) *(.data .data.*) . = ALIGN(4); }}
   /DISCARD/ : {{ *(.ARM.*) *(.comment) *(.note*) *(.eh_frame*) }}
@@ -35,7 +35,8 @@ SECTIONS {{
     run("ld.lld", "-T", folder / "rebalance.ld", folder / "rebalance.o", "-o", folder / "rebalance.elf")
     run("objcopy", "-O", "binary", "--only-section=.text", folder / "rebalance.elf", folder / "rebalance.bin")
     code = (folder / "rebalance.bin").read_bytes()
-    return code, dict(zip(API, struct.unpack_from(f"<{len(API)}I", code)))
+    # In the short form of instructions (Thumb)
+    return code, {name: address - 1 for name, address in zip(API, struct.unpack_from(f"<{len(API)}I", code))}
 
 
 def apply(source, zig, work, mod, rebalanced):
@@ -61,14 +62,14 @@ def apply(source, zig, work, mod, rebalanced):
     # Small steps between the game's registers and the code
     small, steps = b"", {}
     for name, text in {
-        "rates": f"push {{r0-r3,r12,lr}}; mov r0,r7; mov r2,r5; bl {to['rates']}; mov r7,r0; pop {{r0-r3,r12,pc}}",
+        "rates": f"push {{r0-r3,r12,lr}}; mov r0,r7; mov r2,r5; blx {to['rates']}; mov r7,r0; pop {{r0-r3,r12,pc}}",
         "spells": f"""cmp r5,#3; poplo {{r4-r6,pc}}; mov r4,r0; bl {rebalanced}
             cmp r0,#0; moveq r0,r4; movne r0,#0x3F800000; pop {{r4-r6,pc}}""",
-        "turns": f"push {{r1-r3,r12,lr}}; mov r0,r4; mov r1,r5; bl {to['turns']}; pop {{r1-r3,r12,pc}}",
-        "protection": f"push {{r1-r3,r12,lr}}; bl {to['protection']}; pop {{r1-r3,r12,pc}}",
-        "learned": f"push {{r0-r3,r12,lr}}; bl {to['spell_list']}; mov r4,r0; pop {{r0-r3,r12,pc}}",
-        "known": f"push {{r1-r3,r12,lr}}; bl {to['spell_list']}; pop {{r1-r3,r12,pc}}",
-        "targets": f"push {{r1-r3,r12,lr}}; mov r1,r6; add r2,sp,#0x128; bl {to['targets']}; and fp,r0,#0xff; pop {{r1-r3,r12,pc}}",
+        "turns": f"push {{r1-r3,r12,lr}}; mov r0,r4; mov r1,r5; blx {to['turns']}; pop {{r1-r3,r12,pc}}",
+        "protection": f"push {{r1-r3,r12,lr}}; blx {to['protection']}; pop {{r1-r3,r12,pc}}",
+        "learned": f"push {{r0-r3,r12,lr}}; blx {to['spell_list']}; mov r4,r0; pop {{r0-r3,r12,pc}}",
+        "known": f"push {{r1-r3,r12,lr}}; blx {to['spell_list']}; pop {{r1-r3,r12,pc}}",
+        "targets": f"push {{r1-r3,r12,lr}}; mov r1,r6; add r2,sp,#0x128; blx {to['targets']}; and fp,r0,#0xff; pop {{r1-r3,r12,pc}}",
     }.items():
         steps[name] = STEPS + len(small)
         small += asm(text, steps[name])
@@ -85,11 +86,11 @@ def apply(source, zig, work, mod, rebalanced):
     # Spells by level, and working out someone's stats again
     patch("levels", 0x023D1CD0, "ldr r4,[pc,#0x40]", f"bl {steps['learned']}")
     patch("growth", 0x023D38C0, "ldr r0,[pc,#0x34]", f"bl {steps['known']}")
-    patch("resident", 0x027C6C84, "bl 0x027C1400", f"bl {to['refresh']}")
+    patch("resident", 0x027C6C84, "bl 0x027C1400", f"blx {to['refresh']}")
 
     # Members five and six get their list from the function for monsters, so this is behind both of them.
     patch("action", 0x021EB820, "and fp,r0,#0xff", f"bl {steps['targets']}")
-    patch("resident", 0x027C8264, "bl 0x027C0A90", f"bl {to['damage']}")
+    patch("resident", 0x027C8264, "bl 0x027C0A90", f"blx {to['damage']}")
 
     for number, data in ((0, fight), (24, action)):
         ovs[number].data = bytes(data)
@@ -97,4 +98,4 @@ def apply(source, zig, work, mod, rebalanced):
     rom.arm9OverlayTable = mod.ndspy.code.saveOverlayTable(ovs)
     rom.arm9 = bytes(arm9)
     rom.saveToFile(str(source))
-    return len(code), len(small)
+    return to, CODE + len(code), STEPS + len(small)
