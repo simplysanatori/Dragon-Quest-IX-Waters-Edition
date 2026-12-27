@@ -19,6 +19,7 @@ import item_icons
 import looks
 import mod
 import modifiers
+import new_game
 import rebalance
 import spell_icons
 import name_bar
@@ -47,7 +48,7 @@ BUILD148 = "9fd5c0d500ccec8fdc5736339ebb820f3ee13c53bf854ea8d335658fdf79d080"
 BUILD149 = "e21decd9622a620f73cabe2cc1d1b5c7f44698a66b96641f5092bcf6e3d4f1ba"
 BUILD150 = "c629f2b128ac656b1ad6256d50502e452c4c04213d4dc1dba04a7490f13b643e"
 BUILD151 = "d5895d6f9eca1b65310d13816f6220e063f3c525923aa5ed259f4cfaf2889ed6"
-BUILD152 = "0000000000000000000000000000000000000000000000000000000000000000"
+BUILD152 = "40d5f663b7b87ebc8b56e9f119b71fe8bd8e59552e626a4b4b4add334a81d5b0"
 
 
 def check(path, expected=None):
@@ -157,6 +158,7 @@ def run(args):
         print("151", check(image, None if args.custom else BUILD151))
         written = modifiers.apply(image, zig, tmp, mod, 152, written)
         rebalance.apply(image, zig, tmp, mod, written["rebalanced"])
+        new_game.apply(image, zig, tmp, mod)
         print("152", check(image, None if args.custom else BUILD152))
         if args.custom:
             count = apply(image, customize.edits(image))

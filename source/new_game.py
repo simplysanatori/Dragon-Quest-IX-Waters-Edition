@@ -1,0 +1,465 @@
+"""Build 152: a new game asks for the speeds and the difficulty after the character's name, on four more
+pages of the character creator. See native/new_game152.c for how they work.
+
+The pages are put together here, from the creator's own pictures and the game's fonts in the player's
+copy of the game: the paper, the windows, the numbers, the pointing finger and the letters."""
+import os
+import struct
+import subprocess
+import zlib
+
+import looks
+from modifiers import LOADER, STATE, _section
+
+# The page's name, its question, and every choice with what it does. The names are the Modifiers menu's.
+SPEEDS = ("1x", "1.5x", "2x", "2.5x", "3x")
+TEXT = {
+    "en": ("Choose your settings.", "You can change these settings any time under Modifiers in the Misc. menu.", (
+        ("Battle Speed", "How fast should battles play?", SPEEDS,
+         ["Battles play at normal speed."] + [f"Battles play at {speed} speed." for speed in SPEEDS[1:]]),
+        ("Walking Speed", "How fast should you walk?", SPEEDS,
+         ["You walk at normal speed."] + [f"You walk at {speed} speed." for speed in SPEEDS[1:]]),
+        ("Message Speed", "How fast should messages appear?", ("Normal", "Fast", "Instant"),
+         ["Text appears at normal speed.", "Text appears faster.", "Text appears all at once."]),
+        ("Difficulty", "How hard should the game be?", ("Original", "Rebalanced", "Draconian"),
+         ["Enemies keep their original stats.",
+          "Bosses last longer, and Minstrels, Paladins and Thieves are stronger.",
+          "Enemies get stronger with a party of four or more."]))),
+    "fr": ("Choisir les r<'e>glages",
+           "Vous pouvez changer ces r<'e>glages <`a> tout moment dans Modificateurs, au menu Divers.", (
+        ("Combat", "Quelle vitesse pour les combats ?", SPEEDS,
+         ["Les combats se jouent <`a> la vitesse normale."]
+         + [f"Les combats se jouent {speed} plus vite." for speed in SPEEDS[1:]]),
+        ("Marche", "Quelle vitesse pour la marche ?", SPEEDS,
+         ["Vous marchez <`a> la vitesse normale."] + [f"Vous marchez {speed} plus vite." for speed in SPEEDS[1:]]),
+        ("Messages", "Quelle vitesse pour les messages ?", ("Normal", "Rapide", "Direct"),
+         ["Le texte d<'e>file normalement.", "Le texte d<'e>file plus vite.", "Le texte s<1>affiche d<1>un coup."]),
+        ("Difficult<'e>", "Quelle difficult<'e> voulez-vous ?", ("Origine", "<'E>quilibr<'e>", "Draconien"),
+         ["Les ennemis gardent leurs stats d<1>origine.",
+          "Les boss durent plus longtemps. Troubadours, paladins et voleurs sont plus forts.",
+          "Les ennemis sont plus forts d<`e>s quatre h<'e>ros."]))),
+}
+
+
+class Font:
+    """One of the game's fonts: an index with each letter's place and width, and one bit for each pixel."""
+
+    def __init__(self, index, data):
+        assert index[:4] == b"1.1\0" and data[:4] == b"1.0\0"
+        count, pairs, kerning, entries = struct.unpack_from("<4I", index, 4)
+        self.wide, self.high = struct.unpack_from("<2H", data, 4)
+        self.pixels, self.letters = data[struct.unpack_from("<I", data, 12)[0]:], {}
+        for n in range(count):
+            name, size, _, place = struct.unpack_from("<IBBH", index, entries + 8 * n)
+            self.letters[index[name:index.index(b"\0", name)].decode("latin1")] = n, (size ^ 128) - 128, place
+        self.kerning = {(index[at], index[at + 1]): (index[at + 2] ^ 128) - 128
+                        for at in range(kerning, kerning + 4 * pairs, 4)}
+
+    def lay(self, text):
+        """The width of a line, and the pixels of its letters."""
+        x, before, pixels = 0, 255, []
+        while text:
+            if text[0] == " ":
+                name, n, size, place = " ", 255, 2, 0
+            else:
+                name = next(text[:size] for size in range(9, 0, -1) if text[:size] in self.letters)
+                n, size, place = self.letters[name]
+                for y in range(self.high):
+                    for at in range(size):
+                        if self.pixels[self.wide // 8 * y + (place + at >> 3)] >> 7 - (place + at & 7) & 1:
+                            pixels.append((x + at, y))
+            x += self.kerning.get((before & 255, n & 255), 0) + size + 1
+            text, before = text[len(name):], n
+        return x - 1, pixels
+
+    def lines(self, text, width):
+        """Broken into as few lines as possible, and those about as long as each other."""
+        def broken(width):
+            done = []
+            for word in text.split():
+                if done and self.lay(done[-1] + " " + word)[0] <= width:
+                    done[-1] += " " + word
+                else:
+                    done.append(word)
+            return done
+
+        best = broken(width)
+        while len(broken(width - 1)) == len(best) and width > 40:
+            width -= 1
+        return broken(width)
+
+
+ANI = "data/ani/bg_cm_{}.gp2"
+BODY, KEY, FAINT, DONE, WHITE, YELLOW = 0x0C63, 0x1CE7, 0x3DEF, 0x739C, 0x7FFF, 0x03FF
+SHAPES = {(0, 0): (8, 8), (0, 1): (16, 16), (1, 0): (16, 8), (1, 1): (32, 8), (1, 2): (32, 16), (2, 0): (8, 16)}
+
+
+def _part(data, name, kind):
+    """One part of a picture file: its name comes first, then the part itself."""
+    return data[data.index(kind, data.index(name.encode() + b".")):]
+
+
+def _picture(data, chars, screen, palette):
+    """A screen as rows of colours, None where it's see-through."""
+    chars, screen, palette = (_part(data, name, kind) for name, kind in
+                              ((chars, b"CHAR"), (screen, b"SCRN"), (palette, b"PALT")))
+    colours, (wide, high) = struct.unpack_from("<256H", palette, 12), struct.unpack_from("<2H", screen, 4)
+    rows = [[None] * (8 * wide) for _ in range(8 * high)]
+    for n, cell in enumerate(struct.unpack_from(f"<{wide * high}H", screen, 16)):
+        tile = chars[16 + (cell & 1023) * 32:][:32]
+        for at in range(64):
+            pixel = tile[at >> 1] >> (at & 1) * 4 & 15
+            if pixel:
+                x, y = at & 7 ^ (7 if cell & 0x400 else 0), at >> 3 ^ (7 if cell & 0x800 else 0)
+                rows[n // wide * 8 + y][n % wide * 8 + x] = colours[(cell >> 12) * 16 + pixel]
+    return rows
+
+
+def _palettes(data, name):
+    """The palettes of a picture file, without the see-through colour."""
+    part = _part(data, name, b"PALT")
+    return [frozenset(struct.unpack_from("<15H", part, 14 + 32 * n)) for n in range(16)]
+
+
+def _sprites(data, name, language):
+    """The creator's small pictures, as {(x, y): colour}."""
+    at = data.index(b"RAHC", data.index(f"{name}_chara{language}.NCGR".encode()))
+    tiles = data[at + 32:at + 32 + struct.unpack_from("<I", data, at + 24)[0]]
+    colours = data.index(b"TTLP", data.index(f"{name}_pltt.NCLR".encode())) + 24
+    cells = data.index(b"KBEC", at)
+    count, start = struct.unpack_from("<H2xI", data, cells + 8)
+    pictures, start = [], cells + 8 + start
+    for n in range(count):
+        parts, place = struct.unpack_from("<H2xI", data, start + 8 * n)
+        picture = {}
+        for part in reversed(range(parts)):
+            a, b, c = struct.unpack_from("<3H", data, start + 8 * count + place + 6 * part)
+            wide, high = SHAPES.get((a >> 14, b >> 14), (0, 0))
+            for y in range(high):
+                for x in range(wide):
+                    tile = (c & 1023) + (y >> 3) * (wide >> 3) + (x >> 3)
+                    pixel = tiles[tile * 32 + (y & 7) * 4 + ((x & 7) >> 1)] >> (x & 1) * 4 & 15
+                    if pixel:
+                        u, v = (wide - 1 - x if b & 0x1000 else x), (high - 1 - y if b & 0x2000 else y)
+                        picture[u + (b & 511 ^ 256) - 256, v + (a & 255 ^ 128) - 128] = struct.unpack_from(
+                            "<H", data, colours + (c >> 12) * 32 + pixel * 2)[0]
+        pictures.append(picture)
+    return pictures
+
+
+class _Canvas:
+    def __init__(self, rows):
+        self.rows = [list(row) for row in rows]
+
+    def copy(self):
+        return _Canvas(self.rows)
+
+    def fill(self, x, y, wide, high, colour):
+        for row in self.rows[y:y + high]:
+            row[x:x + wide] = [colour] * wide
+
+    def paste(self, rows, x, y, box=None):
+        """Another picture, or the box (x, y, width, height) of it."""
+        left, top, wide, high = box or (0, 0, len(rows[0]), len(rows))
+        for v in range(high):
+            for u in range(wide):
+                if rows[top + v][left + u] is not None:
+                    self.rows[y + v][x + u] = rows[top + v][left + u]
+
+    def put(self, sprite, x, y):
+        for (u, v), colour in sprite.items():
+            self.rows[y + v][x + u] = colour
+
+    def write(self, font, text, x, y, colour, align=0):
+        """align: 0 from the left, 1 around the middle, 2 up to the right."""
+        wide, pixels = font.lay(text)
+        for u, v in pixels:
+            self.rows[y + v][x - align * wide // 2 + u] = colour
+
+
+ROWS, ROW_Y, ROW_X = 4, 48, 13              # The list on the top screen, and where its cells start
+OWN = 5                                     # Palettes for what the game's own don't cover
+START = 1                                   # The difficulty a new game starts on
+
+
+class Pages:
+    """Both screens in one language."""
+
+    def __init__(self, read, archive, language):
+        def member(name, end=""):
+            return bytes(dict(archive(read(ANI.format(name)))[1])[f"bg_cm_{name}{end}.pac"])
+
+        def page(name, end=""):
+            raw = read(ANI.format(name))
+            names = [name for name, _ in archive(raw)[1]]
+            return looks._Page(raw, archive, names.index(f"bg_cm_{name}{end}.pac"))
+
+        self.title, self.note, self.pages = TEXT[language]
+        self.colon = " :" if language == "fr" else ":"
+        self.sans, self.serif = (Font(read(f"data/pack_lv5/fi_{font}.bin"), read(f"data/pack_lv5/fd_{font}.bin"))
+                                 for font in ("s7", "me"))
+        sprites = bytes(dict(archive(read("data/ani/cell_cm.gp2"))[1])[f"cell_cm_{language}.pac"])
+        self.finger = _sprites(sprites, "cm_cellobj_mainscr", "")[0]
+        small = _sprites(sprites, "cm_cellobj_subscr", f"_{language}")
+        self.confirm, self.back, self.tabs, self.corners = small[9], small[10], small[11:15], small[21:25]
+        self._make_top(member("ms", f"_{language}"), member("msbg"))
+        self.known = [palette for name, end, part in (("fig_m", "", "cm_figure_man_pltt"), ("sx", f"_{language}", "cm_sex_pltt"))
+                      for palette in _palettes(member(name, end), part)]
+        # The number in front of a page's name is on four of the creator's pages. The figure page's window has
+        # the right width, and the first page shows the paper without one.
+        numbers = page("sx", f"_{language}"), page("fig_m"), page("ht_m"), page("hc")
+        rows = lambda picture: [[red | green << 5 | blue << 10 for *_, red, green, blue in row] for row in picture]
+        self.numbers = [rows(one.picture()) for one in numbers]
+        self.paper = _Canvas(rows(looks._taller(numbers[1], numbers[0])))
+        self.paper.fill(15, 36, 226, 120, BODY)
+        self.paper.fill(18, 33, 220, 126, BODY)
+        first = self.numbers[0]             # Numbers 1 to 4 move to where 5 to 8 are
+        self.paper.paste(first, 184, 8, (120, 8, 64, 24))
+        self.paper.paste(first[::-1], 120, 8, (80, 8, 64, 24))      # The paper's lower edge is as light
+        for row in self.paper.rows[8:27]:   # A little more room for the name
+            row[88:109] = [row[87]] * 10 + row[88:99]
+
+    def _make_top(self, main, back):
+        """The list with four rows instead of eight, without its letters. Those make way for what's next to them."""
+        rows = _picture(main, "cm_mainscr_chara", "cm_mainscr", "cm_mainscr_pltt")
+        top = self.top = _Canvas(rows)
+        letter = lambda colour: min(colour >> by & 31 for by in (0, 5, 10)) > 8
+        for x, y, wide, high in ((8, 4, 240, 16), (120, 40, 128, 136)):
+            for v in range(y, y + high):
+                row = rows[v]
+                top.rows[v][x:x + wide] = [row[min((other for other in range(x, x + wide) if not letter(row[other])),
+                                                   key=lambda other: abs(other - u))] if letter(row[u]) else row[u]
+                                           for u in range(x, x + wide)]
+        plain = _picture(back, "cm_mainscr_back_chara", "cm_mainscr_back", "cm_mainscr_back_pltt")
+        top.paste(plain, 104, 120, (104, 120, 152, 72))
+        top.paste(rows, 112, 115, (112, 179, 144, 5))
+        self.known_top = _palettes(main, "cm_mainscr_pltt") + _palettes(back, "cm_mainscr_back_pltt")
+
+    def heading(self):
+        """The letters have their own layer on the top screen, and this is the first line."""
+        screen = _Canvas([[None] * 256 for _ in range(192)])
+        screen.write(self.serif, self.title, 128, 7, WHITE, 1)
+        return screen
+
+    def row(self, row, value, current):
+        """A row of the list."""
+        screen, y, colour = _Canvas([[None] * 256 for _ in range(192)]), ROW_Y + 16 * row, YELLOW if current else WHITE
+        name, _, choices, _ = self.pages[row]
+        screen.write(self.serif, str(row + 1), 124, y, colour)
+        screen.write(self.serif, name + self.colon, 136, y, colour)
+        screen.write(self.sans, choices[value], 247, y, colour, 2)
+        if current:
+            screen.put(self.finger, 108, y - 4)
+        return screen
+
+    def page(self, number, value):
+        """A page on the bottom screen."""
+        name, question, choices, about = self.pages[number]
+        screen = self.paper.copy()
+        screen.paste(self.numbers[number], 15, 9, (15, 9, 12, 13))
+        screen.fill(29, 10, 74, 12, BODY)
+        screen.write(self.sans, name, 66, 10, WHITE, 1)
+        for row in screen.rows[10:22]:      # The pages before this one
+            row[184:184 + 16 * number] = [DONE if colour == FAINT else colour for colour in row[184:184 + 16 * number]]
+        screen.put(self.tabs[number], 184 + 16 * number, 8)
+        screen.write(self.serif, question, 128, 43, WHITE, 1)
+        wide = 36 if len(choices) == 5 else 64
+        x, y = 128 - (wide * len(choices) + 6 * (len(choices) - 1)) // 2, 66
+        for n, choice in enumerate(choices):
+            screen.fill(x, y, wide, 16, KEY)
+            screen.write(self.serif, choice, x + wide // 2, y + 2, YELLOW if n == value else WHITE, 1)
+            if n == value:
+                for corner, (u, v) in zip(self.corners, ((-5, -5), (wide - 3, -5), (-5, 12), (wide - 3, 12))):
+                    screen.put(corner, x + u, y + v)
+            x += wide + 6
+        for n, line in enumerate(self.sans.lines(about[value], 222)):
+            screen.write(self.sans, line, 128, 94 + 13 * n, WHITE, 1)
+        screen.fill(24, 124, 208, 1, 0x318C)
+        for n, line in enumerate(self.sans.lines(self.note, 222)):
+            screen.write(self.sans, line, 128, 131 + 13 * n, DONE, 1)
+        screen.put(self.confirm, 142, 169)
+        if number:
+            screen.put(self.back, 200, 169)
+        return screen
+
+
+def _apart(a, b):
+    """How different two colours are."""
+    return sum(((a >> by & 31) - (b >> by & 31)) ** 2 for by in (0, 5, 10))
+
+
+class _Tiles:
+    """Turns canvases into tiles, and into 16 palettes of 15 colours. The palettes of the game's own pictures
+    come first, as those pictures are cut the same way."""
+
+    def __init__(self, canvases, known):
+        self.numbers, self.data, self.changed, self.cells_known = {}, [], 0, {}
+        left = {frozenset(self._cut(canvas, x, y)) - {None}
+                for canvas in canvases for y in range(0, 192, 8) for x in range(0, 256, 8)}
+        palettes = []
+        while len(palettes) < 16 - OWN:
+            best = max(known, key=lambda palette: (sum(colours <= palette for colours in left), sorted(palette)))
+            covered = {colours for colours in left if colours <= best}
+            if not covered:
+                break
+            palettes.append(set().union(*covered))
+            left -= covered
+        # What would lose the most goes first
+        while left:
+            loss = {colours: min(sum(min(_apart(a, b) for b in palette) for a in colours - palette) for palette in palettes)
+                    for colours in left}
+            colours = max(left, key=lambda colours: (loss[colours], sorted(colours)))
+            left.remove(colours)
+            fits = [palette for palette in palettes if len(palette | colours) <= 15]
+            if fits:
+                min(fits, key=lambda palette: len(palette | colours) - len(palette)).update(colours)
+            elif len(palettes) < 16 and len(colours) <= 15:
+                palettes.append(set(colours))
+        self.palettes = [sorted(palette) for palette in palettes]
+
+    @staticmethod
+    def _cut(canvas, x, y):
+        return tuple(colour for row in canvas.rows[y:y + 8] for colour in row[x:x + 8])
+
+    def cell(self, canvas, x, y):
+        """The number for one place on the screen. Flipped versions of a tile share it, and the few tiles that
+        fit in none of the palettes take the closest one."""
+        tile = self._cut(canvas, x, y)
+        if tile in self.cells_known:
+            return self.cells_known[tile]
+        best = None
+        for n, palette in enumerate(self.palettes):
+            near = {colour: min(palette, key=lambda other: _apart(colour, other)) for colour in set(tile) - {None}}
+            off = sum(_apart(colour, near[colour]) for colour in tile if colour is not None)
+            if best is None or off < best[0]:
+                best = off, n, near
+        off, n, near = best
+        self.changed = max(self.changed, off)
+        pixels = tuple(0 if colour is None else self.palettes[n].index(near[colour]) + 1 for colour in tile)
+        for flip in range(4):
+            turned = tuple(pixels[at ^ (7 if flip & 1 else 0) ^ (56 if flip & 2 else 0)] for at in range(64))
+            if turned in self.numbers:
+                break
+        else:
+            flip, turned = 0, pixels
+            self.numbers[pixels] = len(self.data)
+            self.data.append(bytes(pixels[at] | pixels[at + 1] << 4 for at in range(0, 64, 2)))
+        self.cells_known[tile] = self.numbers[turned] | flip << 10 | n << 12
+        return self.cells_known[tile]
+
+    def cells(self, canvas, x=0, y=0, wide=32, high=24):
+        return [self.cell(canvas, 8 * u, 8 * v) for v in range(y, y + high) for u in range(x, x + wide)]
+
+
+FILE = "water/new_game/{}.gp2"
+TOP_GAP, LAST_START = 64, 160       # Tiles that aren't free
+
+
+def _file(pages):
+    """Everything for one language."""
+    states = [(number, value) for number, page in enumerate(pages.pages) for value in range(len(page[2]))]
+    heading = pages.heading()
+    rows = [pages.row(number, value, current) for number, value in states for current in (False, True)]
+    top = _Tiles([pages.top, heading, *rows], pages.known_top)
+    move = lambda cells: struct.pack(f"<{len(cells)}H", *(cell + (TOP_GAP if cell & 1023 >= 512 else 0) for cell in cells))
+    back, head = move(top.cells(pages.top)), move(top.cells(heading))
+    assert all(y >= ROW_Y for number in range(ROWS) for y, line in enumerate(pages.row(number, 0, True).rows)
+               for colour in line if colour is not None)
+    strips = b"".join(move(top.cells(row, ROW_X, ROW_Y // 8 + 2 * number, 18, 2))
+                      for (number, _), pair in zip(states, zip(rows[::2], rows[1::2])) for row in pair)
+
+    # The first three pages share a set of tiles, the last one has its own.
+    screens = [pages.page(*state) for state in states]
+    bottom, maps, sets = _Tiles(screens, pages.known), b"", []
+    for last in (False, True):
+        bottom.numbers, bottom.data, bottom.cells_known = {}, [], {}
+        for (number, _), screen in zip(states, screens):
+            if (number == ROWS - 1) == last:
+                maps += struct.pack("<768H", *(cell + LAST_START * last for cell in bottom.cells(screen)))
+        sets.append(b"".join(bottom.data))
+    top_tiles = b"".join(top.data)
+    colours, colours2 = (b"".join(struct.pack("<16H", 0, *palette, *[0] * (15 - len(palette))) for palette in one.palettes)
+                         for one in (top, bottom))
+    # Where each part goes, and how much fits there. All of this is free while the creator is open.
+    parts = ((0x06004000, 0x4000, top_tiles[:512 * 32]), (0x06008800, 0x3800, top_tiles[512 * 32:]),
+             (0x0600D000, 0x600, back), (0x0600D800, 0x600, head), (0x0600E000, 0x600, head),
+             (0x06208000, 0x6800, sets[0]), (0x06211400, 0x6C00, sets[1]),
+             (0x06218C00, 0x7400 - 512, maps + strips), (0x05000000, 512, colours), (0x05000400, 512, colours2))
+    for _, room, data in parts:
+        assert len(data) <= room and not len(data) % 4, (len(data), room)
+    return b"".join(struct.pack("<2I", at, len(data)) + data for at, _, data in parts) + bytes(4)
+
+
+def _archive(name, data):
+    """An archive with one file, the way the game's own ones are."""
+    packed = struct.pack("<I", len(data) << 3 | 1) + looks._lz(data)
+    packed += bytes(-len(packed) % 4)
+    text = name.encode() + b"\0"
+    text += bytes(-len(text) % 4)
+    names, start = 24 + 12, 24 + 12 + 4 + len(text)
+    return (struct.pack("<4s6H2I", b"GPC2", 1, 5, names // 4, start // 4, 3, len(text) // 4, len(packed) // 4, 12 << 3)
+            + struct.pack("<3I", zlib.crc32(name.encode()), 0, len(packed)) + struct.pack("<I", len(text) << 3) + text + packed)
+
+
+CODE, CODE_END = 0x027B04E4, 0x027B0B78     # Build 79's code for a second vocation, which later builds replaced
+
+
+def _build(zig, work, source, choice):
+    folder = work / "b152"
+    folder.mkdir(parents=True, exist_ok=True)
+    env = dict(os.environ)
+    env.setdefault("ZIG_GLOBAL_CACHE_DIR", str(work / "zig-global"))
+    env.setdefault("ZIG_LOCAL_CACHE_DIR", str(work / "zig-local"))
+
+    def run(*args):
+        subprocess.run([str(zig), *map(str, args)], check=True, env=env)
+
+    run("cc", "-target", "arm-freestanding-eabi", "-mcpu=arm946e_s", "-marm", "-Oz", "-fno-builtin",
+        "-ffreestanding", "-fno-stack-protector", "-fno-unwind-tables", "-fno-asynchronous-unwind-tables",
+        "-fno-jump-tables", "-Wall", "-Wextra", "-Werror", "-c", source, "-o", folder / "new_game.o")
+    (folder / "new_game.ld").write_text(f"""choice = {choice:#x};
+SECTIONS {{
+  . = {CODE:#x}; .text : {{ KEEP(*(.start)) *(.text .text.*) *(.rodata .rodata.*) *(.data .data.*) *(.bss .bss.*) . = ALIGN(4); }}
+  /DISCARD/ : {{ *(.ARM.*) *(.comment) *(.note*) *(.eh_frame*) }}
+}}
+""", encoding="utf-8")
+    run("ld.lld", "-T", folder / "new_game.ld", folder / "new_game.o", "-o", folder / "new_game.elf")
+    run("objcopy", "-O", "binary", "--only-section=.text", folder / "new_game.elf", folder / "new_game.bin")
+    code = (folder / "new_game.bin").read_bytes()
+    return code, struct.unpack_from("<2I", code)
+
+
+def apply(source, zig, work, mod):
+    asm, rom = mod.asm, mod.ndspy.rom.NintendoDSRom.fromFile(str(source))
+    arm9, ovs = bytearray(rom.arm9), rom.loadArm9Overlays()
+    resident, creator = LOADER - _section(arm9, LOADER), bytearray(ovs[9].data)
+
+    files = {}
+    for language in TEXT:
+        files[language] = _file(Pages(rom.getFileByName, mod.archive, language))
+        packed = _archive("pages.pac", files[language])
+        assert mod.archive(packed) == (0, [("pages.pac", files[language])])
+        files[language] = packed
+    water = next(folder for name, folder in rom.filenames.folders if name == "water")
+    folder, name = FILE.split("/")[1:]
+    water.folders.append((folder, mod.ndspy.fnt.Folder(files=[name.format(language) for language in files],
+                                                       firstID=len(rom.files))))
+    rom.files += files.values()
+
+    code, (start, step) = _build(zig, work, mod.NATIVE / "new_game152.c", STATE + 4)
+    at = CODE + len(code)
+    code += asm(f"cmp r0,#0x10; bne 0x02187b00; mov r0,sl; bl {step}; b 0x02187b00", at)
+    assert len(code) <= CODE_END - CODE, len(code)
+    # The function before ends with this address, and Build 79's next one that's still in use starts at the end.
+    assert arm9[CODE - 4 - resident:][:4] == struct.pack("<I", 0x02083CB0)
+    arm9[CODE - resident:CODE - resident + len(code)] = code
+
+    # After Yes, and every frame from then on
+    for place, old, new in ((0x0218769C, "bl 0x021855dc", f"bl {start}"), (0x02187A3C, "bne 0x02187b00", f"bne {at}")):
+        mod._patch_buf142(creator, ovs[9].ramAddress, place, asm(old, place), asm(new, place), "new game questions")
+    ovs[9].data = bytes(creator)
+    rom.files[ovs[9].fileID] = ovs[9].save(compress=ovs[9].compressed)
+    rom.arm9OverlayTable = mod.ndspy.code.saveOverlayTable(ovs)
+    rom.arm9 = bytes(arm9)
+    rom.saveToFile(str(source))
+    return len(code), [len(data) for data in files.values()]

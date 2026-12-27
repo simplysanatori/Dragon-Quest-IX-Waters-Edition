@@ -62,18 +62,12 @@ static const u8 spells[][4]={
     {3,0x47,10},{3,0x19,34},{3,0x44,66},{10,0x42,46},{10,0x45,72},{2,0x46,68},{0}};
 enum {OWN=6};
 USED const void *spell_list(void){return spells[rebalanced()?0:OWN];}
-/* For the ones who got past those levels before, or have the Minstrel as their second vocation */
-static void teach(u32 p){
-    if(!has(p,MINSTREL)||!rebalanced())return;
-    for(u32 i=0;i<OWN;i++)if(spells[i][2]<=H(p,0x16c+2*MINSTREL))B(p,0x910+(spells[i][1]>>3))|=1<<(spells[i][1]&7);
-}
-USED void award(u32 p,u32 exp){
-    FN(0x27b01b0,u32,u32)(p,exp);
-    teach(p);
-}
-USED void refresh(u32 p,u32 adjust){
-    teach(p);
-    FN(0x27b03c0,u32,u32)(p,adjust);
+/* Also for the ones who got past those levels before, or have the Minstrel as their second vocation. This
+ * is where the game works out someone's stats again, and where Build 97 does the same for Mages. */
+USED void refresh(u32 p){
+    if(has(p,MINSTREL)&&member(H(p,0x568))&&rebalanced())
+        for(u32 i=0;i<OWN;i++)if(spells[i][2]<=H(p,0x16c+2*MINSTREL))B(p,0x910+(spells[i][1]>>3))|=1<<(spells[i][1]&7);
+    FN(0x27c1400,u32)(p);
 }
 
 /* The place of a buff in the list of stages */
@@ -116,4 +110,4 @@ USED void damage(u32 ctx,u32 f,u32 a,u32 hits){
 }
 
 USED __attribute__((section(".start"))) static const u32 header[]={
-    (u32)rates,(u32)turns,(u32)protection,(u32)spell_list,(u32)award,(u32)refresh,(u32)targets,(u32)damage};
+    (u32)rates,(u32)turns,(u32)protection,(u32)spell_list,(u32)refresh,(u32)targets,(u32)damage};

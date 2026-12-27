@@ -10,7 +10,7 @@ CODE, CODE_END = 0x027B9D18, 0x027BA3EC
 STEPS, STEPS_END = 0x027B245C, 0x027B2800   # A gap between Builds 79 and 81
 RATES = 0x023D2028                          # How much stronger enemies get, from Build 85
 LEVELS, GROWTH = 0x023D1000, 0x023D3000     # Two more parts of the ARM9 file with their own address
-API = "rates turns protection spell_list award refresh targets damage".split()
+API = "rates turns protection spell_list refresh targets damage".split()
 
 
 def _build(zig, work, source, rebalanced):
@@ -82,11 +82,10 @@ def apply(source, zig, work, mod, rebalanced):
     patch("fight", 0x0215F66C, "mov r0,r4", f"bl {steps['turns']}")
     patch("resident", 0x027B40F8, "mov r0,#92", f"bl {steps['protection']}")
 
-    # Spells by level, the experience after a battle, and choosing a second vocation at Alltrades
+    # Spells by level, and working out someone's stats again
     patch("levels", 0x023D1CD0, "ldr r4,[pc,#0x40]", f"bl {steps['learned']}")
     patch("growth", 0x023D38C0, "ldr r0,[pc,#0x34]", f"bl {steps['known']}")
-    patch("resident", 0x027C2140, struct.pack("<I", 0x027B01B0), struct.pack("<I", to["award"]))
-    patch("resident", 0x027B072C, "bl 0x027B03C0", f"bl {to['refresh']}")
+    patch("resident", 0x027C6C84, "bl 0x027C1400", f"bl {to['refresh']}")
 
     # Members five and six get their list from the function for monsters, so this is behind both of them.
     patch("action", 0x021EB820, "and fp,r0,#0xff", f"bl {steps['targets']}")

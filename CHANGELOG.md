@@ -135,6 +135,9 @@
 
 | Build | Changes |
 | --- | --- |
+| 152 | A new game asks how fast battles, walking and messages should be, and how hard the game should be, right after the character’s name. All of it can be changed later in Modifiers. |
+| 152 | Difficulty in Modifiers has three choices: Original, Rebalanced and Draconian. Draconian is what was Auto, and older saves stay on it. Hard is part of Draconian now. |
+| 152 | Rebalanced: with four or more members, bosses have more HP but don’t hit harder, and with five or six they sometimes get one more turn. Minstrels learn Buff, Acceleratle, Kabuff, Magic Barrier, Oomph and Insulatle, and their buffs for one ally also reach a second one. A higher Attack also helps spells and skills with their own damage. Persecutter uses a Thief’s Deftness and Agility. While a Paladin lives, the party takes 15% less damage from area spells and breath attacks instead of 8%. |
 | 151 | In battle, the SELECT page has the effect icons and full names. Magical Mending has a column now, and Charm is with the other effects below. Effects that don’t fit on a line scroll by. How fast is a new row on the Battle page of Modifiers. |
 | 150 | In battle, the effect icons on a small card take turns if they don’t all fit: what went up, what went down, then special effects. How long a turn takes, and if all cards change together, are two new rows on the Battle page of Modifiers. |
 | 150 | In battle, an ailment icon such as poison or sleep is centred under the name and the level is hidden, like in the original game. The vocation icons and the level come back once it’s cured. |
@@ -366,6 +369,9 @@ This archive describes earlier releases. See the current compatibility notes and
 
 | Version | Changements |
 | --- | --- |
+| 152 | Une nouvelle partie demande la vitesse des combats, de la marche et des messages, puis la difficulté, juste après le nom du personnage. Tout peut être changé plus tard dans Modificateurs. |
+| 152 | La difficulté des Modificateurs a trois choix : Origine, Équilibré et Draconien. Draconien est l’ancien Auto, et les anciennes sauvegardes y restent. Difficile fait maintenant partie de Draconien. |
+| 152 | Équilibré : à quatre membres ou plus, les boss ont plus de PV mais ne frappent pas plus fort, et à cinq ou six ils jouent parfois une fois de plus. Les troubadours apprennent Protection, Superaccéléro, Mégaprotection, Barrière magique, Décuplo et Superisolation, et leurs bonus pour un allié en touchent aussi un deuxième. Une attaque plus élevée renforce aussi les sorts et aptitudes qui ont leurs propres dégâts. Persécutter utilise la dextérité et l’agilité du voleur. Tant qu’un paladin est en vie, les sorts et souffles de zone infligent 15 % de dégâts en moins à toute l’équipe au lieu de 8 %. |
 | 151 | En combat, la page SELECT affiche les icônes d’effet et les noms complets. La magie curative a maintenant sa colonne, et le charme est avec les autres effets en dessous. Les effets qui ne tiennent pas sur une ligne défilent. Une nouvelle ligne de la page Combat des Modificateurs règle la vitesse. |
 | 150 | En combat, les icônes d’effet d’un petit cadre s’affichent à tour de rôle si elles ne tiennent pas toutes : ce qui a augmenté, ce qui a baissé, puis les effets spéciaux. Deux nouvelles lignes de la page Combat des Modificateurs règlent la durée de chaque tour et si tous les cadres changent ensemble. |
 | 150 | En combat, l’icône d’une altération comme le poison ou le sommeil est centrée sous le nom et le niveau est masqué, comme dans le jeu d’origine. Les icônes de vocation et le niveau reviennent une fois l’altération guérie. |
