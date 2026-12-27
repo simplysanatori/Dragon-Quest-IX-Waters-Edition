@@ -23,8 +23,8 @@ py -3.12 -m venv ../../work/venv
 | SHA-256 | Valeur attendue |
 | --- | --- |
 | Jeu d’origine | `f305494b1059b2bea0b253777f660018b4cc5e74c43ac422732de6bbe7a63b1f` |
-| Jeu en version 152 | `df47b849f3211c6ce24a73784aa3ef3d079e1fe9d2c6dc377d98889dea98a789` |
-| Patch de la version 152 | `0622c9c29fd5852345147293206415e50a70ce73f97c2c7cd4d03c2249cb2861` |
+| Jeu en version 152 | `dc496f79186fda50a3e7576fe0d65f93f1781894e1085d16766904f2fba07904` |
+| Patch de la version 152 | `f559ed1049040079f05474fe8c64461e6d0b9192b1b9926db240b5edb029783e` |
 
 Le script vérifie les fichiers d’entrée, les versions intermédiaires et le résultat après réapplication du patch. Un autre encodeur xdelta peut produire un patch différent pour un jeu identique. Les images temporaires restent dans le dossier de sortie ou le dossier indiqué avec `--work`, puis sont supprimées. Aucune sauvegarde ni aucun émulateur ne sont nécessaires.
 

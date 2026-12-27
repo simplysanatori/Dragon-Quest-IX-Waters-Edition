@@ -206,7 +206,7 @@ PART(".tips") static const char tips_en[]=
     SPEED("Battles play") SPEED("You walk")
     "Text appears at normal speed.\0" "Text appears faster.\0" "Text appears all at once.\0"
 #ifdef BUILD152
-    "Enemies keep their original stats.\0" "Vocations are rebalanced, and bosses get extra HP and turns based on party size.\0"
+    "Enemies keep their original stats.\0" "Vocations are rebalanced. Bosses get extra HP and turns based on party size.\0"
     "Enemies get stronger with a party of four or more.\0"
 #else
     "Enemies get stronger with a party of four or more.\0" "Enemies keep their original stats.\0"
