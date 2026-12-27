@@ -1,5 +1,6 @@
 """Build 147: the Modifiers menu in Misc., see native/modifiers147.c for the menu itself. Builds
-150 and 151 put a longer version with three more rows in its place.
+150 and 151 put a longer version with three more rows in its place, and Build 152 has other choices
+for Difficulty.
 
 This puts the code into the game and connects it: the row in Misc., the save, and one place in the
 game for each modifier."""
@@ -15,7 +16,7 @@ MORE, MORE_END = 0x027C1168, 0x027C1400     # And the rest of the code
 # Build 149's looks.py uses what Build 147 left behind its code. A longer version has a part of its code
 # and the small steps between the game and that code behind Build 141's instead.
 LOOKS = 0x027CFD70
-REST, REST_END = 0x027C0D50, 0x027C0F80
+REST, REST_END = 0x027C0D50, 0x027C1000
 # What goes into overlay 2, the menu: the page in space that nothing there uses, and the names
 # behind its end. Overlays 0 and 3 already use that memory, it's free up to overlay 7.
 PAGE, PAGE_END = 0x02181E10, 0x02182B90     # Build 148's party_checks.py has the rest
@@ -82,9 +83,10 @@ SECTIONS {{
         run("objcopy", "-O", "binary", f"--only-section=.{name}", folder / "modifiers.elf", folder / f"{name}.bin")
         parts.append((folder / f"{name}.bin").read_bytes())
     code = asm("push {r4-r11,lr}; b 0x02156084", CODE) + parts[0]
-    api = struct.unpack_from(f"<{len(API) + 3}I", parts[0])
+    names = API + ["rebalanced"] * (build > 151)
+    api = struct.unpack_from(f"<{len(names) + 3}I", parts[0])
     assert api[0] == 0x37343142 and api[-2] == STATE and api[-1] <= CODE_END
-    return code, parts[1:], dict(zip(API, api[1:]))
+    return code, parts[1:], dict(zip(names, api[1:]))
 
 
 def apply(source, zig, work, mod, build=147, earlier=None):
@@ -112,6 +114,8 @@ def apply(source, zig, work, mod, build=147, earlier=None):
         _target(word(load_at), load_at),
         _target(struct.unpack_from("<I", menu, name_at - ovs[2].ramAddress)[0], name_at))
     code, (more, rest, french, page, names), to = _build(zig, work, mod.NATIVE / f"modifiers{build}.c", transmog, asm, build)
+
+    written["rebalanced"] = to.get("rebalanced")
 
     # Small steps between the game's registers and the code above, right behind it.
     stubs, steps = {}, REST + len(rest) if earlier else CODE + len(code)
