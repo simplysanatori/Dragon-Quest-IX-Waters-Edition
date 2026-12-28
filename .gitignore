@@ -68,6 +68,7 @@
 !/source/balance_patch.py
 !/source/difficulties.py
 !/source/party_tactics.py
+!/source/enemy_targets.py
 !/source/rebalance.py
 !/source/two_weapons.py
 !/source/build.py

@@ -18,6 +18,7 @@ import descriptions
 import item_icons
 import looks
 import mod
+import enemy_targets
 import euro152
 import difficulties
 import journal151
@@ -54,7 +55,7 @@ BUILD149 = "e21decd9622a620f73cabe2cc1d1b5c7f44698a66b96641f5092bcf6e3d4f1ba"
 BUILD150 = "ea0e01c2a3d385b1d16e4027b190824a9f90407c8ac4a8ac58b7a842403d7630"
 BUILD151 = "0077b96c130d0ddf01635232cf3f4750444de86bda8441461646320ced6f682f"
 BUILD152 = {'en': 'cd0af08f0f9639f537a71de885a43040074e95201467dbf3ed22e3f196162abb', 'fr': 'cd0af08f0f9639f537a71de885a43040074e95201467dbf3ed22e3f196162abb', 'de': '7a67eb17f4ed6c94d9e6b1de5c058e635a0cc552aee6f28cdbb25c0e7abb6125', 'it': '8f3f6cfc0c0c204437629956c30d0d78f78744d553d7b39a5ae0f20a3a0abaf4', 'es': '32eed2f115e7c024da6726953df64173592f45b31ea0d5500224d96d5bc7b03c'}
-BUILD153 = {'en': 'e0d444a33bb81e6f8e7d59ee23eb04e1ce41081224c0f75fad4a53dde9c8ba47', 'fr': 'e0d444a33bb81e6f8e7d59ee23eb04e1ce41081224c0f75fad4a53dde9c8ba47', 'de': '7727ccf52a20095995002ccba56ec4219fa0d3aa53d826c729acdc5efd1873ef', 'it': 'd5e9b2920583bed51241818b5f37aa26850b1d5f9d8e661afdde1e2a2ee55e2b', 'es': '925c209bf0939e92243cc92d50f88cce5561cadc7c76f0ad9bc07d187c2f4711'}
+BUILD153 = {'en': '1f752f9ce654dff3e3e7863168fb973a89f61fd223b6804b5e379910ecded8e5', 'fr': '1f752f9ce654dff3e3e7863168fb973a89f61fd223b6804b5e379910ecded8e5', 'de': '7727ccf52a20095995002ccba56ec4219fa0d3aa53d826c729acdc5efd1873ef', 'it': 'd5e9b2920583bed51241818b5f37aa26850b1d5f9d8e661afdde1e2a2ee55e2b', 'es': '925c209bf0939e92243cc92d50f88cce5561cadc7c76f0ad9bc07d187c2f4711'}
 
 
 def check(path, expected=None):
@@ -168,6 +169,7 @@ def run(args):
         two_weapons.apply(image, zig, tmp, mod, written["rebalanced"], *places)
         new_game.apply(image, zig, tmp, mod, args.language)
         party_tactics.apply(image, mod)
+        enemy_targets.apply(image, mod)
         difficulties.apply(image, clean, zig, tmp, mod, args.language)
         print("153",args.language, check(image, None if args.custom else BUILD153[args.language]))
         if args.custom:
