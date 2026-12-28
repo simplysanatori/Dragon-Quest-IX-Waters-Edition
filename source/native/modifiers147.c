@@ -428,6 +428,15 @@ MORE __attribute__((noinline)) static void keep(u32 row,u32 value){
     mods.choice[row]=row==DIFFICULTY?(1|3<<2|0<<4)>>value*2&3:value^rules[row].normal;
 }
 #endif
+#ifdef BUILD153
+/* After another difficulty: everyone's stats again, which puts away what only Rebalanced lets them hold */
+MENU __attribute__((noinline)) static void stats(void){
+    for(u32 i=0;i<6;i++){
+        u32 who=FN(0x0200fe78,u32,u32)(FN(0x0200f398,void)(),i<4?i:229+i),p=who?W(who,0x150):0;
+        if(p)FN(0x02083e38,u32,u32)(p,0);
+    }
+}
+#endif
 MENU USED void page_update(u8 *camp){
     u8 *manager=camp+0xec8;
     u32 moved=W(camp,0x1bc8);
@@ -476,6 +485,9 @@ MENU USED void page_update(u8 *camp){
     if(done)SOUND(CONFIRM);
     if(done||FN(0x02161b48,void*,u32)(camp,1)){
         W(camp,0x247c)&=~4;
+#ifdef BUILD153
+        stats();
+#endif
         FN(0x02156e90,void*)(camp);
         FN(0x02182c18,void*,u32,u32)(camp,TIP,0);
         return;

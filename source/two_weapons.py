@@ -1,5 +1,6 @@
-"""Build 153: two swords, knives or fans, see native/two_weapons153.c. This puts that code in the rest of
-the two places that rebalance.py uses and behind the Equip screen's own code, and connects it to the game."""
+"""Build 153: two swords, knives, fans or shields, see native/two_weapons153.c. This puts that code in the rest of
+the two places that rebalance.py uses, in the place of an old EXP bar, and behind the Equip and Attributes screens'
+own code, and connects it to the game."""
 import os
 import struct
 import subprocess
@@ -9,6 +10,7 @@ from rebalance import CODE_END, STEPS_END
 
 MODELS, HEAP_END = 0x026FA000, 0x02700000    # The last 24 KB of the extra memory
 SCREEN, STATUS = 5, 4                       # The overlays of the Equip and Attributes screens
+OLD, OLD_END = 0x027B20F8, 0x027B2454       # Drew the EXP bars after a battle, until Build 108 replaced it
 NO_SHIELD = 0x5200                          # All weapons have a lower number than this, all shields a higher one
 # The kinds of weapon for the first two icons of those screens, all hand-drawn. The number is how light a pixel is,
 # in the three greys of the game's own sword, which isn't here because the game already has it.
@@ -79,10 +81,11 @@ def _build(zig, work, source, names, start, at, screen, status):
         "-ffreestanding", "-fno-stack-protector", "-fno-unwind-tables", "-fno-asynchronous-unwind-tables",
         "-fno-jump-tables", "-Wall", "-Wextra", "-Werror", "-c", source, "-o", folder / "two.o")
     values = "".join(f"{name} = {value:#x};\n" for name, value in names.items())
-    api = "twice second model tidy grid equip mixed tabs names".split()
+    api = "twice second model tidy grid equip mixed tabs names strength compared worn".split()
     (folder / "two.ld").write_text(f"""{values}SECTIONS {{
   . = {screen:#x}; .screen : {{ {' '.join(f'LONG({name})' for name in api)} *(.screen .screen.data) *(.text .text.*) *(.rodata .rodata.*) . = ALIGN(4); }}
   . = {at:#x}; .other : {{ *(.other) . = ALIGN(4); }}
+  . = {OLD:#x}; .old : {{ *(.old) . = ALIGN(4); }}
   . = {status:#x}; .status : {{ *(.status .status.*) . = ALIGN(4); }}
   . = {start:#x}; .resident : {{ *(.resident .resident.data) . = ALIGN(4); }}
   /DISCARD/ : {{ *(.ARM.*) *(.comment) *(.note*) *(.eh_frame*) }}
@@ -90,10 +93,10 @@ def _build(zig, work, source, names, start, at, screen, status):
 """, encoding="utf-8")
     run("ld.lld", "-T", folder / "two.ld", folder / "two.o", "-o", folder / "two.elf")
     parts = []
-    for name in ("resident", "other", "screen", "status"):
+    for name in ("resident", "other", "old", "screen", "status"):
         run("objcopy", "-O", "binary", f"--only-section=.{name}", folder / "two.elf", folder / f"{name}.bin")
         parts.append((folder / f"{name}.bin").read_bytes())
-    return *parts, dict(zip(api, struct.unpack_from(f"<{len(api)}I", parts[2])))
+    return *parts, dict(zip(api, struct.unpack_from(f"<{len(api)}I", parts[3])))
 
 
 def apply(source, zig, work, mod, rebalanced, other, start, at):
@@ -110,18 +113,18 @@ def apply(source, zig, work, mod, rebalanced, other, start, at):
              "art": ovs[SCREEN].ramAddress + len(screen), "status_art": ovs[STATUS].ramAddress + len(status)}
     screen += _art()
     status += _art()
-    code, small, more, last, to = _build(zig, work, mod.NATIVE / "two_weapons153.c", names, start, at,
-                                          ovs[SCREEN].ramAddress + len(screen), ovs[STATUS].ramAddress + len(status))
+    code, small, old, more, last, to = _build(zig, work, mod.NATIVE / "two_weapons153.c", names, start, at,
+                                               ovs[SCREEN].ramAddress + len(screen), ovs[STATUS].ramAddress + len(status))
     to = {name: address & ~1 for name, address in to.items()}
     screen += more
     status += last
 
     steps = {}
-    kind = f"cmp r2,#1; bxne lr; cmp r1,#{NO_SHIELD}; movlo r2,#0; bx lr"
+    kind = f"cmp r2,#1; bxhi lr; cmp r1,#{NO_SHIELD}; movlt r2,#0; movge r2,#1; bx lr"
     for name, text in {
-        # Bag: weapons always go to the weapons' list, also when they come from the shield's place
-        "add": "mov r2,r4; " + kind.replace("movlo r2,#0", "movlo r2,#0; movlo r4,#0"),
-        "remove": "mov r2,r6; " + kind.replace("movlo r2,#0", "movlo r2,#0; movlo r6,#0"),
+        # Bag: weapons always go to the weapons' list and shields to theirs, also when they come from the other place
+        "add": "mov r2,r4; " + kind.replace("bx lr", "mov r4,r2; bx lr"),
+        "remove": "mov r2,r6; " + kind.replace("bx lr", "mov r6,r2; bx lr"),
         "count": "mvn r3,#0; " + kind,
         "find": "push {r3,lr}; bl COUNT; mvn r12,#0; pop {r3,pc}",
         # Attack without the second weapon's
@@ -136,14 +139,14 @@ def apply(source, zig, work, mod, rebalanced, other, start, at):
     own = {}
     for name, text in {
         "grid": f"push {{r0,lr}}; blx {to['grid']}; cmp r0,#0; pop {{r0,lr}}; bxne lr; b OLD",
-        "place": "add r0,r9,#0x3d00; ldrb r0,[r0,#0xbc]; cmp r0,#1; cmpeq r7,#7; moveq r7,#8; mov r0,r5; bx lr",
+        "place": "add r0,r9,#0x3d00; ldrb r0,[r0,#0xbc]; cmp r0,#1; addls r7,r0,#7; mov r0,r5; bx lr",
         "equip": f"push {{r3,lr}}; mov r3,r9; blx {to['equip']}; pop {{r3,pc}}",
-        "off": "cmp r7,#8; moveq r1,#1; b 0x02083748",
+        "off": "cmp r7,#8; moveq r1,#1; cmp r7,#7; moveq r1,#0; b 0x02083748",
         "back": f"ldr r12,[pc,#28]; ldrb r12,[r12]; cmp r12,#0; beq 0x0207cb48; mov r1,r3; mov r2,#1; mov r3,#1; b 0x0207c388; nop; .word {to['mixed']}",
         "tabs": f"push {{r0,lr}}; blx {to['tabs']}; pop {{r0,lr}}; b 0x02155d6c",
-        # Someone else on the Shield tab: they may have another kind of weapon
-        "switch": "push {r4,lr}; mov r4,r0; bl 0x02155544; add r0,r4,#0x3d00; ldrb r1,[r0,#0xbc]; cmp r1,#1; popne {r4,pc}; "
-                  "ldr r1,[r0,#0xcc]; orr r1,r1,#0x300; str r1,[r0,#0xcc]; mov r0,r4; bl 0x021555c0; pop {r4,pc}",
+        # Someone else on one of those tabs: they may have another kind of weapon, or no use for a second shield
+        "switch": "push {r4,lr}; mov r4,r0; bl 0x02155544; add r0,r4,#0x3d00; ldrb r1,[r0,#0xbc]; cmp r1,#1; pophi {r4,pc}; "
+                  "mov r1,#0; strb r1,[r0,#0xaa]; ldr r1,[r0,#0xcc]; orr r1,r1,#0x340; str r1,[r0,#0xcc]; mov r0,r4; bl 0x021555c0; pop {r4,pc}",
     }.items():
         own[name] = ovs[SCREEN].ramAddress + len(screen)
         if name == "grid":
@@ -153,21 +156,25 @@ def apply(source, zig, work, mod, rebalanced, other, start, at):
             text = text.replace("OLD", str(0x021555C0 + 8 + ((word & 0xFFFFFF ^ 0x800000) - 0x800000) * 4))
         screen += asm(text, own[name])
 
-    # Which place an item is compared with. The Equip screen's code is only there while that screen is open.
-    steps["compare"] = at + len(small)
-    hook = struct.unpack("<I", asm(f"b {own['grid']}", 0x021555C0))[0]
-    small += asm("ldr r0,[pc,#36]; ldr r0,[r0]; ldr r2,[pc,#32]; cmp r0,r2; ldreq r0,[pc,#28]; ldrbeq r0,[r0]; cmpeq r0,#1; "
-                 f"streq r1,[sp,#0xe0]; strne r1,[sp,#0xdc]; bx lr; nop; .word 0x021555C0; .word {hook:#x}; .word {to['mixed']:#x}",
-                 steps["compare"])
+    for name, text in {
+        "compare": f"push {{r0-r3,r12,lr}}; lsr r0,r0,#0x1c; blx {to['compared']}; str r0,[sp]; pop {{r0-r3,r12,pc}}",
+        "strength": f"push {{r3,lr}}; mov r1,r8; mov r2,r4; blx {to['strength']}; pop {{r3,pc}}",
+    }.items():
+        steps[name] = OLD + len(old)
+        old += asm(text, steps[name])
     # The person on the Equip and Attributes screens: the largest swords need a weapon's memory in the shield's
     # place too. Those two have room for it, the screen for a new character does not (Attributes returns to 0x021FC600).
+    hook = struct.unpack("<I", asm(f"b {own['grid']}", 0x021555C0))[0]
     steps["room"] = at + len(small)
     small += asm("ldr r10,[r8,r9,lsl #2]; cmp r9,#9; bxne lr; ldrh r0,[sp,#0x1c]; cmp r0,#0xc600; ldreq r10,[r8,#0x20]; bxeq lr; "
                  f"ldr r0,[pc,#16]; ldr r0,[r0]; ldr r1,[pc,#12]; cmp r0,r1; ldreq r10,[r8,#0x20]; bx lr; .word 0x021555C0; .word {hook:#x}",
                  steps["room"])
-    assert start + len(code) <= CODE_END and at + len(small) <= STEPS_END, (start + len(code) - CODE_END, at + len(small) - STEPS_END)
+    room = [start + len(code) - CODE_END, at + len(small) - STEPS_END, OLD + len(old) - OLD_END]
+    assert max(room) <= 0, room
     arm9[start - resident:start - resident + len(code)] = code
     arm9[at - resident:at - resident + len(small)] = small
+    assert arm9[OLD - resident:OLD - resident + 8] == asm("push {r4-r7,r11,lr}; ldr r7,[pc,#0x58]", OLD)
+    arm9[OLD - resident:OLD - resident + len(old)] = old
 
     where = {"main": (arm9, main), "resident": (arm9, resident), "fight": (fight, ovs[0].ramAddress),
              "screen": (screen, ovs[SCREEN].ramAddress), "status": (status, ovs[STATUS].ramAddress),
@@ -181,13 +188,15 @@ def apply(source, zig, work, mod, rebalanced, other, start, at):
         mod._patch_buf142(*where[part], place, old, new, f"{part} two weapons")
 
     patch("main", 0x020850E0, "add r1,r0,#0x200; ldrsh r1,[r1,#0xac]", asm("ldr pc,[pc,#-4]", 0) + struct.pack("<I", to["twice"] | 1))
+    patch("main", 0x020DD728, "push {r3-r5,lr}; mov r5,r0", asm("ldr pc,[pc,#-4]", 0) + struct.pack("<I", to["worn"] | 1))
     patch("main", 0x0207C3A8, "mov r2,r4", f"bl {steps['add']}")
     patch("main", 0x0207C4B0, "mov r2,r6", f"bl {steps['remove']}")
     patch("main", 0x0207C7C0, "mvn r3,#0", f"bl {steps['count']}")
     patch("main", 0x0207CAC4, "mvn r12,#0", f"bl {steps['find']}")
     patch("main", 0x02084528, "ldrne r2,[r2,#8]", f"blne {steps['attack']}")
     patch("main", 0x0208491C, "ldrne r1,[r1,#8]", f"blne {steps['preview']}")
-    patch("main", 0x02084088, "str r1,[sp,#0xdc]", f"bl {steps['compare']}")
+    patch("main", 0x02084058, "lsr r0,r0,#0x1c", f"bl {steps['compare']}")
+    patch("action", 0x021E80AC, "ldrh r0,[r0,#8]", f"bl {steps['strength']}")
     patch("resident", 0x027C6C84, f"blx {other['refresh']}", f"blx {to['tidy']}")
     patch("resident", 0x027C8264, f"blx {other['damage']}", f"bl {steps['second']}")
     patch("field", 0x021B3B88, "bl 0x02032698", f"bl {steps['model']}")
@@ -217,4 +226,4 @@ def apply(source, zig, work, mod, rebalanced, other, start, at):
     rom.arm9OverlayTable = mod.ndspy.code.saveOverlayTable(ovs)
     rom.arm9 = bytes(arm9)
     rom.saveToFile(str(source))
-    return len(code), CODE_END - start, len(small), len(more), to
+    return room, len(more), to

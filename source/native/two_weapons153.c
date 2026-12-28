@@ -1,12 +1,17 @@
-/* Two swords, two knives or two fans, Build 153 by @simplysanatori. The second one goes in the shield's place.
- * With the Rebalanced difficulty it hits too, for about half, and its own Attack counts for that hit only.
+/* Two swords, two knives or two fans, or two shields, Build 153 by @simplysanatori.
+ *
+ * The second weapon goes in the shield's place. With the Rebalanced difficulty it hits too, for about half, and its own Attack counts for that hit only.
  *
  * Who can: Thieves and Gladiators with swords and knives, Minstrels and Luminaries with fans and knives. It
  * can be either of someone's two vocations, and the other one can be what lets them use the weapon.
  *
+ * Paladins can hold a second shield in the weapon's place, only with the Rebalanced difficulty. Both count for
+ * Defence and blocking, and without a weapon their normal hits are weak. Their Blockenspiel uses Defence instead
+ * of Attack: three quarters of a hit, and a full one with two shields.
+ *
  * The game already saves, loads and shows a weapon in that place. What's new: the Shield tab of the Equip
- * screen also lists the second weapons, the first two icons of the Equip and Attributes screens show the kind of
- * weapon in those places, and one goes back in the bag when the main weapon or the vocations don't match. */
+ * screen also lists the second weapons and the Weapon tab the second shields, the first two icons of the Equip and
+ * Attributes screens show what is in those places, and it goes back in the bag when the rest doesn't match. */
 typedef unsigned char u8;
 typedef signed char s8;
 typedef unsigned short u16;
@@ -18,6 +23,7 @@ typedef unsigned int u32;
 #define FN(n,...) ((u32(*)(__VA_ARGS__))(n))
 #define RESIDENT __attribute__((noinline,used,section(".resident")))
 #define OTHER __attribute__((noinline,used,section(".other")))      /* Behind the small steps */
+#define OLD __attribute__((noinline,used,section(".old")))          /* In the place of the old EXP bar */
 #define SCREEN __attribute__((used,section(".screen")))
 #define STATUS __attribute__((used,section(".status")))    /* The Attributes screen's overlay */
 #define HERE __attribute__((section(".status.tables")))
@@ -26,14 +32,18 @@ extern u8 rebalanced[],refresh[],damage[];    /* Of the other parts of Build 153
 /* Hidden from the compiler, which would call these directly and never leave the short form of instructions */
 static inline u32 far(const void *p){__asm__("":"+l"(p));return (u32)p;}
 /* Someone's data: their weapon, the shield's place, and those two items */
-enum {THIEF=5,MINSTREL=6,GLADIATOR=7,LUMINARY=11};
+enum {THIEF=5,MINSTREL=6,GLADIATOR=7,PALADIN=9,LUMINARY=11};
 enum {KNIVES=19050,SWORDS=20000,FANS=20100,SHIELDS_START=20992,WEAPON=0x294,SHIELD=0x2b4,ID=0x18};
 /* The Equip screen: which tab, its page, how many pages each tab has, and the 16 places of the list */
 enum {TAB=0x3dbc,PAGE=0x3dbd,PAGES=0x3df4,LIST=0x2e70,SHIELDS=1};
+/* What it still has to draw, and the next picture of the list when that's one of those things */
+enum {TO_DO=0x3dcc,PICTURES=0x40,NEXT=0x3daa};
 
 #define ACTORS (1<<MINSTREL|1<<LUMINARY)
 #define FIGHTERS (1<<THIEF|1<<GLADIATOR)
 #define weapon(id) ((u32)(id)-KNIVES<SHIELDS_START-KNIVES)
+#define shield(id) ((s16)(id)>=SHIELDS_START)
+#define member(id) ((id)<4||(id)-233<2)
 RESIDENT static u32 on(void){return FN(far(rebalanced),void)();}
 RESIDENT static u32 game(void){return FN(0x200f398,void)();}
 RESIDENT static u32 actor(u32 id){return FN(0x200fe78,u32,u32)(game(),id);}
@@ -44,9 +54,9 @@ RESIDENT static u32 kind(u32 id){
 }
 /* The number of the picture for their main weapon or the shield's place: 0 for a sword, 12 for a shield */
 enum {SHIELD_ART=12};
-OTHER static u32 look(u32 p,u32 place){
+OLD static u32 look(u32 p,u32 place){
     u32 item=p+(place?SHIELD:WEAPON);
-    return p&&weapon(H(item,ID))?W(item,8)>>4&15:place?SHIELD_ART:0;
+    return p&&weapon(H(item,ID))?W(item,8)>>4&15:place||(p&&shield(H(item,ID)))?SHIELD_ART:0;
 }
 RESIDENT static u32 pair(u32 p){    /* The kind of their main weapon, if they can use two */
     u32 first=W(p,0x950),second=B(p,0x193)-0xd0;
@@ -54,6 +64,10 @@ RESIDENT static u32 pair(u32 p){    /* The kind of their main weapon, if they ca
     return main&own?main:0;
 }
 RESIDENT static u32 both(u32 p){u32 main=pair(p);return main&&main==kind(H(p,SHIELD+ID));}
+/* A Paladin with a shield: they can hold another one instead of a weapon. */
+OLD static u32 tank(u32 p){
+    return p&&(W(p,0x950)==PALADIN||B(p,0x193)==0xd0+PALADIN)&&shield(H(p,SHIELD+ID))&&on();
+}
 static inline u32 divide(u32 a,u32 b){
     register u32 r0 __asm__("r0")=a,r1 __asm__("r1")=b;
     __asm__ volatile("swi #9":"+r"(r0),"+r"(r1)::"r3","cc");
@@ -79,14 +93,23 @@ RESIDENT void model(u32 memory,u32 p){
     FN(0x2032698,u32)(memory);
 }
 
+/* What a hit is worked out from: the Attack of who does it, or a Paladin's Defence for Blockenspiel */
+enum {BLOCKENSPIEL=134};
+OLD static u32 bash(u32 a,u32 p){return (W(a,4)&4095)==BLOCKENSPIEL&&tank(p);}
+OTHER u32 strength(u32 state,u32 a,u32 who){    /* Enemies have that skill too */
+    u32 id=H(who,4);
+    return H(state,member(id)&&bash(a,W(who,0x150))?10:8);
+}
+
 /* The game goes through all targets, then through all of them again for the second hit. */
-OTHER void second(u32 ctx,u32 f,u32 a,u32 hits,u32 index){
+OLD void second(u32 ctx,u32 f,u32 a,u32 hits,u32 index){
     FN(far(damage),u32,u32,u32,u32)(ctx,f,a,hits);
     u32 n=W(f,0x54),id=H(f,0xd2);
-    if(!n||!a||hits<2||index*2<hits||!(W(a,16)>>20&1)||(id>3&&id-233>1))return;
+    if(!n||!a||!member(id))return;
     u32 who=actor(id),target=actor(H(f,0xd0)),p=who?W(who,0x150):0;
-    if(!p||!target||!both(p)||W(p,0x2f4)&4||!on())return;
-    if(W(target,0x144)&&H(W(target,0x144),10)&4096)return;    /* Metal monsters */
+    if(!p||!target||(W(target,0x144)&&H(W(target,0x144),10)&4096))return;    /* Metal monsters */
+    if(bash(a,p)){W(f,0x54)=n*(shield(H(p,WEAPON+ID))?4:3)/2;return;}    /* The game made it half a hit */
+    if(hits<2||index*2<hits||!(W(a,16)>>20&1)||!both(p)||W(p,0x2f4)&4||!on())return;
     u32 attack=H(p,0x70),own=attack-(W(W(p,WEAPON),8)&1023)+(W(W(p,SHIELD),8)&1023);
     if(own>attack)own=attack;    /* Never more than half of the main hand's */
     n=divide(n*own,2*attack+!attack);
@@ -94,20 +117,35 @@ OTHER void second(u32 ctx,u32 f,u32 a,u32 hits,u32 index){
 }
 
 /* Someone's stats are worked out again after every change of equipment or vocation. */
-OTHER void tidy(u32 p){
-    u32 item=H(p,SHIELD+ID),id=H(p,0x568);
-    if(weapon(item)&&!both(p)&&(id<4||id-233<2)){
-        u32 who=actor(id);
+OLD void tidy(u32 p){
+    u32 id=H(p,0x568);
+    if(member(id))for(u32 place=0;place<2;place++){
+        u32 item=H(p,(place?SHIELD:WEAPON)+ID),who;
+        if(place?!weapon(item)||both(p):!shield(item)||tank(p))continue;
+        who=actor(id);
         if(who&&W(who,0x150)==p&&!FN(0x202b7e8,u32)(FN(0x202ae28,void)())){    /* Not with others online */
-            FN(0x2083748,u32,u32)(p,SHIELDS);
-            FN(0x207c388,u32,u32,u32,u32)(bag(),item,1,0);
+            FN(0x2083748,u32,u32)(p,place);
+            FN(0x207c388,u32,u32,u32,u32)(bag(),item,1,place);
         }
     }
     FN(far(refresh),u32)(p);
 }
 
-/* 1 while the list has weapons too */
-__attribute__((used,section(".screen.data"))) u8 mixed[4]={0};
+/* While the list has both: 1 on the Shield tab, 2 on the Weapon tab, and where the screen keeps its data */
+__attribute__((used,section(".screen.data"))) u32 mixed[2]={0};
+/* The same number while someone chooses from that list. The screen's code is only there while it's open. */
+enum {MODE=0x3db8,OPEN_WORD=0xebfaec99};
+OLD static u32 choosing(void){return W(0x21555cc,0)==OPEN_WORD&&mixed[0]&&B(mixed[1],MODE)?mixed[0]:0;}
+/* The information on the top screen: which place an item is compared with, by its kind, */
+OLD u32 compared(u32 type){u32 list=choosing();return list&&type<2?2-list:type;}
+/* and if they're wearing it. Another one of the same item can still go in the other hand. */
+OLD u32 worn(u32 person,u32 id){
+    const u16 *saved=(u16*)FN(0x2052e24,u32)(FN(0x200ff2c,u32,u32)(game(),person));
+    u32 list=choosing();
+    if(list)return saved[9-list]==(u16)id;
+    for(u32 i=0;i<10;i++)if(saved[i]==(u16)id)return 1;
+    return 0;
+}
 
 /* The first two tabs show what's in those places: the kind of weapon, or the shield. Each tab's picture is in
  * the video memory in grey and once more for the open tab, and the edge of an open tab is part of the tiles next
@@ -165,26 +203,28 @@ STATUS void names(void){
     have=1;
 }
 
-/* The list of the Shield tab: all shields, then the weapons. Returns 0 to leave it to the game. */
+/* The list of the Shield tab: all shields, then the weapons. On the Weapon tab it's the other way around.
+ * Returns 0 to leave it to the game. */
 SCREEN u32 grid(u32 s){
     mixed[0]=0;
-    u32 who=shown(),p=who?W(who,0x150):0,items=bag();
-    if(B(s,TAB)!=SHIELDS||B(0x27c6d02,0))return 0;    /* Another tab, or Transmog */
-    u32 main=p?pair(p):0,mix=main&&on(),total=0;
+    u32 who=shown(),p=who?W(who,0x150):0,items=bag(),tab=B(s,TAB);
+    if(tab>SHIELDS||B(0x27c6d02,0))return 0;    /* Another tab, or Transmog */
+    if(on())W(s,TO_DO)|=PICTURES,B(s,NEXT)=0;    /* More than one item can go back in the bag at once */
+    u32 main=p?pair(p):0,mix=tab?main&&on():tank(p),total=0;
     for(u32 write=0;write<2;write++){
         u32 n=0,from=(u32)B(s,PAGE)*16;
         if(write){
             u32 pages=total?(total+15)>>4:1;
-            B(s,PAGES+SHIELDS)=pages;
+            B(s,PAGES+tab)=pages;
             if(B(s,PAGE)>=pages)B(s,PAGE)=0,from=0;
             if(!mix)return 0;
             for(u32 i=0;i<16;i++)H(s,LIST+28*i)=0xffff,B(s,LIST+28*i+2)=0;
         }
-        for(u32 tab=SHIELDS;(int)tab>=(mix?0:SHIELDS);tab--){
-            const u16 *ids=(u16*)FN(0x207c608,u32,u32)(items,tab);
-            const s8 *counts=(s8*)FN(0x207c61c,u32,u32)(items,tab);
-            for(u32 i=0,size=FN(0x207c630,u32,u32)(items,tab);i<size;i++){
-                if(counts[i]<=0||(!tab&&kind(ids[i])!=main))continue;
+        for(u32 more=0;more<=mix;more++){
+            const u16 *ids=(u16*)FN(0x207c608,u32,u32)(items,tab^more);
+            const s8 *counts=(s8*)FN(0x207c61c,u32,u32)(items,tab^more);
+            for(u32 i=0,size=FN(0x207c630,u32,u32)(items,tab^more);i<size;i++){
+                if(counts[i]<=0||(more&&tab&&kind(ids[i])!=main))continue;
                 if(write&&n-from<16){
                     u32 to=s+LIST+28*(n-from);
                     H(to,0)=ids[i],B(to,2)=counts[i];
@@ -195,13 +235,18 @@ SCREEN u32 grid(u32 s){
         total=n;
     }
     for(u32 i=0;i<16;i++)B(s,LIST+28*i+3)=H(s,LIST+28*i)==H(s,LIST+28*i+ID);
-    return mixed[0]=1;
+    mixed[1]=s;
+    return mixed[0]=2-tab;
 }
-/* The game picks the place from the kind of item, so a weapon passes for a shield on that tab. */
+/* The game picks the place from the kind of item, so a weapon passes for a shield on that tab, and a shield for
+ * a weapon on the other one. */
 SCREEN void equip(u32 p,u32 item,u32 other,u32 s){
-    u32 side=B(s,TAB)==SHIELDS&&!(W(item,8)&15);
-    W(item,8)|=side;
+    u32 tab=B(s,TAB),type=W(item,8)&15,swap=tab<=SHIELDS&&type<=SHIELDS&&type!=tab;
+    W(item,8)^=swap;
     FN(0x208359c,u32,u32,u32)(p,item,other);
-    W(item,8)&=~side;
-    if(side)W(p,SHIELD+8)&=~15u;
+    W(item,8)^=swap;
+    if(swap){
+        u32 *copy=&W(p,(tab?SHIELD:WEAPON)+8);
+        *copy=(*copy&~15u)|type;
+    }
 }
