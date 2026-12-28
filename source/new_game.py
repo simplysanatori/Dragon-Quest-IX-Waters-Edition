@@ -1,5 +1,5 @@
-"""Build 152: a new game asks for the speeds and the difficulty after the character's name, on four more
-pages of the character creator. See native/new_game152.c for how they work.
+"""Build 153: a new game asks for the speeds and the difficulty after the character's name, on four more
+pages of the character creator. See native/new_game153.c for how they work.
 
 The pages are put together here, from the creator's own pictures and the game's fonts in the player's
 copy of the game: the paper, the windows, the numbers, the pointing finger and the letters."""
@@ -48,7 +48,7 @@ TEXT = {
 }
 LINE = 13
 # The descriptions have their own layer: tiles from the left edge, how far down the first line is, and how far
-# apart the lines are. Three lines show at a time, new_game152.c moves the rest up slowly.
+# apart the lines are. Three lines show at a time, new_game153.c moves the rest up slowly.
 ABOUT_WIDE, ABOUT_Y, ABOUT_LINE, ABOUT_ROWS = 28, 4, 14, 11
 
 
@@ -404,7 +404,7 @@ def _file(pages):
     colours, colours2 = (b"".join(struct.pack("<16H", behind, *palette, *[0] * (15 - len(palette))) for palette in one.palettes)
                          for one, behind in ((top, 0), (bottom, BODY)))
     # The descriptions go into two gaps. For each choice there's where its description is, and in the lowest three
-    # bits how many lines it has. The layer's tiles are in order, and new_game152.c draws them from the bits.
+    # bits how many lines it has. The layer's tiles are in order, and new_game153.c draws them from the bits.
     gaps, places, about = [[0x0600A300, 0x0600C000, b""], [0x0620D800, 0x0620E800, b""]], {}, {}
     texts = {state: pages.about(*state) for state in states}
     for count, bits in sorted(set(texts.values()), key=lambda text: (-len(text[1]), text)):
@@ -445,7 +445,7 @@ CODE, CODE_END = 0x027B04E4, 0x027B0B78     # Build 79's code for a second vocat
 
 def _build(zig, work, source, choice):
     """The code, in the short form of instructions (Thumb), and where its two functions are."""
-    folder = work / "b152"
+    folder = work / "b153"
     folder.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ)
     env.setdefault("ZIG_GLOBAL_CACHE_DIR", str(work / "zig-global"))
@@ -490,7 +490,7 @@ def apply(source, zig, work, mod):
                                                        firstID=len(rom.files))))
     rom.files += files.values()
 
-    code, (start, step) = _build(zig, work, mod.NATIVE / "new_game152.c", STATE + 4)
+    code, (start, step) = _build(zig, work, mod.NATIVE / "new_game153.c", STATE + 4)
     at = CODE + len(code)
     code += asm(f"cmp r0,#0x10; bne 0x02187b00; mov r0,sl; blx {step}; b 0x02187b00", at)
     assert len(code) <= CODE_END - CODE, len(code)

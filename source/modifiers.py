@@ -1,5 +1,5 @@
 """Build 147: the Modifiers menu in Misc., see native/modifiers147.c for the menu itself. Builds
-150 and 151 put a longer version with three more rows in its place, and Build 152 has other choices
+150 and 151 put a longer version with three more rows in its place, and Build 153 has other choices
 for Difficulty.
 
 This puts the code into the game and connects it: the row in Misc., the save, and one place in the
@@ -7,6 +7,8 @@ game for each modifier."""
 import os
 import struct
 import subprocess
+
+import journal151
 
 # What stays in memory: the code and choices, in the last free part before Build 142's memory, and
 # the French descriptions in a gap further up.
@@ -83,7 +85,7 @@ SECTIONS {{
         run("objcopy", "-O", "binary", f"--only-section=.{name}", folder / "modifiers.elf", folder / f"{name}.bin")
         parts.append((folder / f"{name}.bin").read_bytes())
     code = asm("push {r4-r11,lr}; b 0x02156084", CODE) + parts[0]
-    names = API + ["rebalanced"] * (build > 151)
+    names = API + ["rebalanced"] * (build > 152)
     api = struct.unpack_from(f"<{len(names) + 3}I", parts[0])
     assert api[0] == 0x37343142 and api[-2] == STATE and api[-1] <= CODE_END
     return code, parts[1:], dict(zip(names, api[1:]))
@@ -174,7 +176,12 @@ def apply(source, zig, work, mod, build=147, earlier=None):
           f"bl {stubs['height']}; mov r0,r0; mov r0,r0; mov r0,r0; mov r0,r0")
 
     # The save
-    patch("arm9", 0x020AACD4, f"bl {CHECKSUM}", f"bl {stubs['save']}")
+    if build > 152:     # Build 151's quest log comes first since then, and ends with a jump to this step
+        old = _target(struct.unpack("<I", earlier["arm9", 0x020AACD4])[0], 0x020AACD4)
+        at = next(at for at in range(journal151.SAVE, journal151.LOAD, 4) if struct.pack("<I", word(at)) == asm(f"b {old}", at))
+        mod._patch_buf142(arm9, resident, at, asm(f"b {old}", at), asm(f"b {stubs['save']}", at), "modifiers save")
+    else:
+        patch("arm9", 0x020AACD4, f"bl {CHECKSUM}", f"bl {stubs['save']}")
     patch("resident", load_at, f"bl {transmog[0]}", f"bl {to['load']}")
 
     patch("arm9", 0x02000EA4, "bl 0x0208661c", f"bl {stubs['clear']}")

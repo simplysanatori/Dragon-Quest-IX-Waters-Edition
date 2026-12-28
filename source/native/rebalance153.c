@@ -1,8 +1,9 @@
-/* Build 152: what the Rebalanced difficulty does. Everything here asks the Modifiers menu for the choice
+/* Build 153: what the Rebalanced difficulty does. Everything here asks the Modifiers menu for the choice
  * when it's needed, so switching works right away and the other two difficulties stay as they were.
  *
  * Bosses with four to six members have more HP and a bit more Defence, but the Attack and spells of the
- * original. With five and six they sometimes act once more in a round. The Minstrel learns six buff
+ * original. They sometimes act once more in a round, more often with a bigger party and with every member
+ * who has a second vocation. The Minstrel learns six buff
  * spells, their buffs for one ally reach a second one, and higher Attack also helps spells and skills
  * with their own damage. Paladins protect a bit more, and Persecutter uses the Thief's own stats. */
 typedef unsigned char u8;
@@ -54,11 +55,16 @@ USED const u16 *rates(const u16 *table,u32 row,const u8 *stats){
     }
     return own;
 }
-/* One more turn, with six members every second round and with five every third one */
+/* One more turn, this often in 12 rounds. Members with a second vocation are a lot stronger, so they count:
+ * with four from 0 to 4, with five from 4 to 6 and with six from 6 to 9. */
 USED u32 turns(u32 count,const u8 *monster){
     if(count>2||!(monster[0x27]&16)||!rebalanced()||!FN(0x23d2000,void)())return count;
-    u32 more=FN(0x23d2004,void)();
-    return more>1&&random(6)<more?count+1:count;
+    u32 size=FN(0x23d2004,void)(),both=0;    /* 1 is four members */
+    for(u32 i=0;i<6;i++){
+        u32 p=live(actor(i<4?i:229+i));
+        both+=p&&second(p)-1<12;
+    }
+    return random(12)<(size>1?size*2+both/2:both)?count+1:count;
 }
 USED u32 protection(void){return rebalanced()?85:92;}
 

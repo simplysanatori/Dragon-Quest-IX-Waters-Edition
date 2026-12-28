@@ -1,4 +1,4 @@
-"""Water’s Edition • native ARM modules and Build 127–149 edits."""
+"""Water’s Edition • native ARM modules and Build 127–150 edits."""
 from pathlib import Path
 import os
 import struct
@@ -3213,16 +3213,13 @@ def apply149(source, zig, work):
     rom.saveToFile(str(source))
 
 
-# Build 150: the effect icons take turns. How long they stay is a row in Modifiers, see modifiers.py.
+# Build 150 (PR #28 & PR #29): battle effect icons take turns on small cards when they don't all fit,
+# and a rebuilt Thumb SELECT page in the same 0x027D5000..0x027D8000 block adds icons, Magical Mending,
+# full scrolling names, and Enemies tab icons & full names.
 def apply150(source, zig, work):
-    old, new = _icons149(zig, work), _icons149(zig, work, 150)
-    _battle_files(source, lambda data, n: battle_icons.replace(data, old, new, asm))
+    old_bi, new_bi = _icons149(zig, work), _icons149(zig, work, 150)
+    _battle_files(source, lambda data, n: battle_icons.replace(data, old_bi, new_bi, asm))
 
-
-# Build 151: a longer SELECT page in the same place, with the icons, full names and scrolling. The code
-# starts elsewhere now and is Thumb code, so everything that calls it changes too: the battle files, and
-# the game at the end of a round (see Build 148).
-def apply151(source, zig, work):
     (work / "page_icons.h").write_text(battle_icons.page_header(), encoding="ascii")
     (old, before), (new, after) = _effects146(zig, work, 148), _effects146(zig, work, 151, ["-I."])
     rom = ndspy.rom.NintendoDSRom.fromFile(str(source))
@@ -3242,14 +3239,14 @@ def apply151(source, zig, work):
     _battle_files(source, lambda data, n: battle_icons.add_plain(battle_popup.connect(data, before, after)))
 
 
-# Build 150: a status ailment on a battle card, like in the original game: its icon is centred and
+# Build 152: a status ailment on a battle card, like in the original game: its icon is centred and
 # the level goes away. Build 77 kept the level, because the label is part of the card's picture,
 # and moved the icon next to it. Its two pieces of code only take care of the palette now, and take
 # the label out of the game's copy of the map (at the battle menu + 0x8D8), which is new in every
 # frame. Column 7 of the same row has nothing but the box.
-AILMENT150 = 0x168
-AILMENT_CRC150 = 0x0A6F0A4A
-AILMENT_CODE150 = """
+AILMENT152 = 0x168
+AILMENT_CRC152 = 0x0A6F0A4A
+AILMENT_CODE152 = """
     push {r0-r3,r12,lr}; bl card; str r1,[sp,#4]; pop {r0-r3,r12,lr}; b first
 card:    // The actor in r6 to the palette in r1. The menu is in r7 and the level's row in r4
     and r1,r6,#255
@@ -3274,16 +3271,16 @@ second:
 """
 
 
-def ailments150(source):
+def apply152(source):
     rom = ndspy.rom.NintendoDSRom.fromFile(str(source))
     for lang in ("fr", "en"):
         for n in range(1, 7):
             name = f"water/btl{n}_{lang}.bin"
             data = bytearray(rom.getFileByName(name))
-            at = NOMINAL_BTL142 + AILMENT150
-            code = asm(AILMENT_CODE150, at)
-            old = bytes(data[AILMENT150:AILMENT150 + len(code)])
-            assert zlib.crc32(old) == AILMENT_CRC150, name
+            at = NOMINAL_BTL142 + AILMENT152
+            code = asm(AILMENT_CODE152, at)
+            old = bytes(data[AILMENT152:AILMENT152 + len(code)])
+            assert zlib.crc32(old) == AILMENT_CRC152, name
             for jump in (64, 132):    # These two are in the file's relocation list
                 assert code[jump:jump + 4] == old[jump:jump + 4], name
             _patch_buf142(data, NOMINAL_BTL142, at, old, code, f"{name} ailment")

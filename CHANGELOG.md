@@ -1,12 +1,25 @@
-# Water’s Edition · v0.11.17
+# Water’s Edition · v0.11.19
 
-[English](#english) · [Français](#français) · **Build 149** · Builds 70–149
+[English](#english) · [Français](#français) · **Build 151** · Builds 70–151
 
 ## English
 
 [Overview](README.md) · [Setup](INSTALL.md#english) · [Vocations and spells](VOCATIONS-EN.md)
 
 [Loot and stealing](LOOT.md) · [Recipes](RECIPES.md) · [DQVC](DQVC.md) · [Reputation](DQVC.md#rep) · [Special guests](DQVC.md#vip)
+
+### v0.11.19 · Build 151 · 32 active quests
+
+- You can now keep **32 quests active at once**, up from 8. Regular and extra quests share those slots. Your current objectives and progress carry over automatically.
+- When the log is full, the game declines a 33rd quest. Turn one in to free a slot.
+- [The quest log](source/journal151.py) keeps the 64 KiB save size and checks the additional records on load. Keep a backup from before the update. Older builds can only read the first eight active quests, so use that backup if you go back.
+
+### v0.11.18 · Build 150 · Rotating Battle Effect Icons, Rebuilt SELECT Page with Icons & Scrolling, Redrawn Spell & Full Item Icons (PR #28, #29, #32 & #34)
+
+- **Rotating Battle Effect Icons (PR #28, `source/native/battle_icons150.c` & `source/native/modifiers150.c`)** — Small battle cards keep their icons fixed when all fit and cleanly cycle buffs, debuffs, then special effects when more are active; adds **Effect Icons** (`Static / 1 sec. / 2 sec. / 3 sec.`, default `2 sec.`) and **Icon Turns** (`Each Card / Together`, default `Each Card`) to the Battle page of Modifiers (relocating Modifiers’ extra stubs into `.rest` at `0x027C0D50` so Build 149’s `looks.py` at `0x027CFD70` stays completely untouched).
+- **Rebuilt Battle `SELECT` Page with Icons & Scrolling (PR #29, `source/native/effects151.c`, `source/battle_popup.py` & `source/native/modifiers151.c`)** — Recompiled `SELECT` as Thumb code inside the same `0x027D5000..0x027D8000` block (zero `autoload[7]` growth; +4 KiB battle work buffer via `0x023D5A3C` `0x1D000 -> 0x1E000`), adding battle effect icons beside headings & names on both Party and Enemies tabs, a Magical Mending column (moving Charm below), Spell/Breath Res., coups de grâce in gold first, smooth tear-free horizontal scrolling for full effect names, and **Effect Scrolling** (`Off / Slow / Normal / Fast`, default `Normal`) on the Battle page of Modifiers.
+- **Thirteen Redrawn Spell List Icons (PR #32, `source/spell_icons.py`)** — Hand-redrawn 10×10 spell icons in `water/qmark.bin` for Sizz, Whack, Squelch, Tingle, Cock-a-doodle-doo, Zing, Kerplunk, Blunt, Fuddle, Snooze, Fizzle, Dazzle, and Divine Intervention (with higher tiers & French equivalents), preserving the mod’s original icons for all other spells.
+- **Complete 232 Redrawn Item List Icons (PR #34, `source/item_icons.py`)** — Hand-redrawn 10×10 pixel-art icons for the remaining 220 items in `water/qmark.bin` (completing all 232 item icons alongside Build 149’s first 12), zero extra RAM. Credit to [@simplysanatori](https://github.com/simplysanatori) for all four PRs! Verified on DeSmuME and melonDS 1.1 (8 MiB, JIT off). [Setup guide](INSTALL.md#english)
 
 ### v0.11.17 · Build 149 · Battle Effect Icons, Small Vocation Icons & Skill Page Polish, Plain Descriptions, Item Icons & 15 Hair/Skin Options (PR #26, #27, #30, #31 & #33)
 
@@ -135,15 +148,9 @@
 
 | Build | Changes |
 | --- | --- |
-| 152 | A new game asks how fast battles, walking and messages should be, and how hard the game should be, right after the character’s name. All of it can be changed later in Modifiers. |
-| 152 | Difficulty in Modifiers has three choices: Original, Rebalanced and Water’s. Water’s is what was Auto, and older saves stay on it. Hard is part of Water’s now. |
-| 152 | Rebalanced: with four or more members, bosses have more HP, Defence and Agility but keep their original Attack, and with five or six they sometimes get one more turn. Minstrels learn Buff, Acceleratle, Kabuff, Magic Barrier, Oomph and Insulatle, and their buffs for one ally also reach a second one. While someone’s Attack is raised, their spells and skills with their own damage also do 10% or 20% more. Persecutter uses a Thief’s Deftness and Agility. While a Paladin lives, the party takes 15% less damage from area spells and breath attacks instead of 8%. [All numbers](#rebalanced) |
-| 152 | Rebalanced: two knives or two fans at once. With a knife or a fan equipped, the Shield tab also lists the others of its kind. The second one goes in the shield’s place and hits too, with its own Attack and for half the damage at most. A save with a second one equipped doesn’t load in older versions, so take it off before going back. |
-| 151 | In battle, the SELECT page has the effect icons and full names. Magical Mending has a column now, and Charm is with the other effects below. Effects that don’t fit on a line scroll by. How fast is a new row on the Battle page of Modifiers. |
-| 150 | In battle, the effect icons on a small card take turns if they don’t all fit: what went up, what went down, then special effects. How long a turn takes, and if all cards change together, are two new rows on the Battle page of Modifiers. |
-| 150 | In battle, an ailment icon such as poison or sleep is centred under the name and the level is hidden, like in the original game. The vocation icons and the level come back once it’s cured. |
-| 150 | In spell lists, thirteen kinds of spell, such as Sizz and Squelch, have a new icon of their own. |
-| 150 | In item lists, all the other items have a redrawn icon too. |
+| 152 | In battle, an ailment icon such as poison or sleep is centred under the name and the level is hidden, like in the original game. The vocation icons and the level come back once it’s cured. |
+| 151 | Up to 32 simultaneous quests with automatic support for existing saves. |
+| 150 | Integrated PR #28, PR #29, PR #32 & PR #34 (`@simplysanatori`): rotating small-card battle effect icons when they don’t all fit (`source/native/battle_icons150.c`), rebuilt Thumb `SELECT` page with effect icons, Magical Mending column, full scrolling names & Enemies tab (`source/native/effects151.c`, `source/battle_popup.py`), three new Modifiers Battle rows (`Effect Icons`, `Icon Turns`, `Effect Scrolling` in `source/modifiers.py`, `source/native/modifiers150.c`, `source/native/modifiers151.c`), 13 redrawn spell icon families (`source/spell_icons.py`), and remaining 220 redrawn 10×10 item list icons completing all 232 (`source/item_icons.py`). |
 | 149 | Integrated PR #26, PR #27, PR #30, PR #31 & PR #33 (`@simplysanatori`): unique 8×8 battle effect icons on cards (`source/battle_icons.py`, `source/native/battle_icons149.c`), redrawn 9×9 small vocation icons on Experience Earned & skill point page with `(Max N)` and blue L/R buttons + field palette 14 fix (`source/native/bars110.c`, `source/mod.py`), plain-word centred line-4 EN/FR spell/ability descriptions & 4 formula fixes (`source/descriptions.py`), 12 redrawn 10×10 common item icons (`source/item_icons.py`), and 15 hair colours & 15 skin tones in Character Creator & Makeover (`source/looks.py`). |
 | 148 | Integrated PR #22, PR #23 & PR #24 (`@simplysanatori`): full-width 5-member field/menu/raised name bar & original blue/orange HP/MP bars (`source/name_bar.py`, `source/native/name_bar148.c`), 10 more 6-member parity fixes across floors/camp heal/Krak Pot/shops/DQVC/quests/pre-emptive/Abbey/Zoom & Evac (`source/party_checks.py`), zero-flash `SELECT` updates & clean round-end close (`source/native/effects148.c`), and 5-member battle Equipment list height (`source/battle_cards.py`). |
 | 147 | Integrated PR #21 (`@simplysanatori`): added optional, defaults-to-Normal Modifiers menu under Transmog in `Misc.` (`source/native/modifiers147.c`, `source/modifiers.py`) for Rewards (EXP/Gold/Drops %/#), Speed (Battle 1x–3x, Walking, Messages), and Battle (Difficulty Auto/Original/Hard, Encounters), persisted in `DQ9W6SV1` `0x74B8–0x74C0`, hidden/normal in multiplayer, zero `autoload[7]` growth. |
@@ -187,8 +194,6 @@
 
 ### Enemy balance
 
-These are the numbers of Water’s, the normal difficulty. [Rebalanced](#rebalanced) has its own, and Original leaves every enemy the way it was.
-
 **Difficulty adjusts to your party at the start of each battle.** In affected areas, enemies use their original stats against one to three party members. Four members get 15% of the Build 128 boost, five get 50%, and six get 100%. Scaling is automatic.
 
 - The game counts the hero and permanent party members taking part in the fight, including fallen allies. Story guests are excluded. Four permanent members plus a guest still use the four-member tier.
@@ -210,27 +215,6 @@ These are the numbers of Water’s, the normal difficulty. [Rebalanced](#rebalan
 Multipliers apply to the original values. Stats are rounded once and the game’s caps still apply. The spell column scales base damage for eligible spells. Final damage also depends on the target. Unlimited MP stays unlimited.
 
 **All eleven metal slime entries keep their original HP.** The new tiers leave loot rates and EXP multipliers unchanged. Metal slimes still give roughly **3× EXP** for the same party split, counting their higher base EXP and the individual battle multiplier.
-
-### Rebalanced
-
-Rebalanced is a choice under Difficulty in Modifiers. Bosses last longer and act more often with a bigger party, but they don’t hit harder than in the original.
-
-| Party size | Boss HP | Attack | Defence | Spell base | Agility | One more turn |
-| --- | ---: | ---: | ---: | ---: | ---: | --- |
-| 1–3 | ×1 | ×1 | ×1 | ×1 | ×1 | Never |
-| 4 | ×2.15 | ×1 | ×1.0375 | ×1 | ×1.045 | Never |
-| 5 | ×2.8 | ×1 | ×1.125 | ×1 | ×1.15 | About every third round |
-| 6 | ×3.5 | ×1 | ×1.25 | ×1 | ×1.3 | About every second round |
-
-Bosses that already have three turns don’t get a fourth. Regular monsters have the same numbers as in Water’s, only some of the strongest in the grottoes have 1.4x that HP.
-
-- **Minstrels** learn Buff at level 6, Acceleratle at 14, Kabuff at 28, Magic Barrier at 34, Oomph at 40 and Insulatle at 45. When they raise a stat or a resistance of one ally, a second ally gets it too, the one who has the least of it. It also works with Minstrel as the second vocation.
-- **Raised Attack** also helps spells and skills with their own damage, 10% for one stage and 20% for two.
-- **Persecutter** uses a Thief’s Deftness and half their Agility when that does more damage.
-- **Paladins** lower the damage of area spells and breath attacks by 15% for the whole party, instead of 8%.
-- **Two knives or two fans** can be used at once. The second one goes in the shield’s place, so there’s no shield. Its own Attack counts for the second hit only, that hit does half the damage, and it never does more than half of what the main hand would. Toxic Dagger hits twice too. It goes back in the bag when the main weapon is something else.
-
-Spells a Minstrel has learned stay when the difficulty changes.
 
 <details>
 <summary>Archive · v0.10.0-beta.4 and earlier · builds 57–69</summary>
@@ -265,6 +249,19 @@ This archive describes earlier releases. See the current compatibility notes and
 [Accueil](FRANCAIS.md) · [Installation](INSTALL.md#français) · [Vocations et sorts](VOCATIONS.md)
 
 [Butins et vol](BUTIN.md) · [Recettes](RECETTES.md) · [Boutique VPC](VPC.md) · [Réputation](VPC.md#rep) · [Invités](VPC.md#vip)
+
+### v0.11.19 · Version 151 · 32 quêtes actives
+
+- Tu peux désormais suivre **32 quêtes à la fois** au lieu de 8. Les quêtes normales et additionnelles partagent ces places. Tu gardes tes quêtes en cours et leur progression.
+- Quand le journal est plein, le jeu refuse la 33ᵉ quête. Rends une quête pour libérer une place.
+- [Le journal](source/journal151.py) conserve le format de 64 Kio et vérifie les données supplémentaires au chargement. Garde une copie de ta sauvegarde d’avant la mise à jour. Les anciennes versions ne lisent que les huit premières quêtes actives. Si tu reviens en arrière, utilise cette copie.
+
+### v0.11.18 · Version 150 · Alternance des icônes en combat, page SELECT avec icônes & défilement, 13 icônes de sorts et 232 icônes d’objets (PR #28, #29, #32 & #34)
+
+- **Alternance des icônes d’effet en combat (PR #28, `source/native/battle_icons150.c` et `source/native/modifiers150.c`)** — Les petits cadres gardent leurs icônes fixes si elles tiennent toutes et alternent proprement (bonus, malus, effets spéciaux) au-delà ; ajoute **Icônes d’effet** (`Fixes / 1 s / 2 s / 3 s`, `2 s` par défaut) et **Alternance** (`Par cadre / Ensemble`, `Par cadre` par défaut) à la page Combat des Modificateurs (avec section `.rest` à `0x027C0D50` préservant intégralement `looks.py` à `0x027CFD70`).
+- **Page `SELECT` enrichie avec icônes et défilement (PR #29, `source/native/effects151.c`, `source/battle_popup.py` et `source/native/modifiers151.c`)** — Recompilation Thumb de la page `SELECT` dans le même bloc `0x027D5000..0x027D8000` (aucune croissance d’`autoload[7]` ; +4 Kio dans le tampon de combat via `0x023D5A3C` `0x1D000 -> 0x1E000`), ajoutant les icônes devant chaque colonne et effet (Équipe et Ennemis), une colonne Soins magiques (Charme dessous), les coups de grâce en or en premier, le défilement horizontal fluide sans déchirure des noms complets et **Défilement** (`Non / Lent / Normal / Rapide`, `Normal` par défaut) dans Modificateurs.
+- **Treize familles d’icônes de sorts redessinées (PR #32, `source/spell_icons.py`)** — Icônes 10×10 redessinées dans `water/qmark.bin` pour Crame, Kill, Antipoison, Stimulation, Cocorico, Rappel, Mégaprotection, Altération, Confusion, Torpeur, Antimagie, Illusion et Intervention divine (variantes supérieures et anglaises incluses), en conservant les icônes originales du mod pour tous les autres sorts.
+- **Ensemble complet des 232 icônes d’objets 10×10 redessinées (PR #34, `source/item_icons.py`)** — Icônes 10×10 redessinées pixel par pixel pour les 220 objets restants dans `water/qmark.bin` (complétant les 12 premières de la version 149), sans mémoire supplémentaire. Merci à [@simplysanatori](https://github.com/simplysanatori) pour ces quatre PR ! Vérifié sur DeSmuME et melonDS 1.1 (8 Mio, JIT désactivé). [Guide d’installation](INSTALL.md#français)
 
 ### v0.11.17 · Version 149 · Icônes d’effets en combat, petites icônes de vocation & boutons L/R, descriptions claires, 12 icônes d’objets et 15 cheveux/peaux (PR #26, #27, #30, #31 & #33)
 
@@ -393,15 +390,9 @@ This archive describes earlier releases. See the current compatibility notes and
 
 | Version | Changements |
 | --- | --- |
-| 152 | Une nouvelle partie demande la vitesse des combats, de la marche et des messages, puis la difficulté, juste après le nom du personnage. Tout peut être changé plus tard dans Modificateurs. |
-| 152 | La difficulté des Modificateurs a trois choix : Origine, Équilibré et Water’s. Water’s est l’ancien Auto, et les anciennes sauvegardes y restent. Difficile fait maintenant partie de Water’s. |
-| 152 | Équilibré : à quatre membres ou plus, les boss ont plus de PV, de défense et d’agilité mais gardent leur attaque d’origine, et à cinq ou six ils jouent parfois une fois de plus. Les troubadours apprennent Protection, Superaccéléro, Mégaprotection, Barrière magique, Décuplo et Superisolation, et leurs bonus pour un allié en touchent aussi un deuxième. Tant que l’attaque d’un membre est augmentée, ses sorts et aptitudes qui ont leurs propres dégâts en font aussi 10 % ou 20 % de plus. Persécutter utilise la dextérité et l’agilité du voleur. Tant qu’un paladin est en vie, les sorts et souffles de zone infligent 15 % de dégâts en moins à toute l’équipe au lieu de 8 %. [Tous les chiffres](#équilibré) |
-| 152 | Équilibré : deux couteaux ou deux éventails à la fois. Avec un couteau ou un éventail en main, l’onglet des boucliers montre aussi les autres du même type. Le deuxième prend la place du bouclier et frappe aussi, avec sa propre attaque et pour la moitié des dégâts au plus. Une sauvegarde avec un deuxième équipé ne se charge pas dans les anciennes versions. Retire-le avant d’y revenir. |
-| 151 | En combat, la page SELECT affiche les icônes d’effet et les noms complets. La magie curative a maintenant sa colonne, et le charme est avec les autres effets en dessous. Les effets qui ne tiennent pas sur une ligne défilent. Une nouvelle ligne de la page Combat des Modificateurs règle la vitesse. |
-| 150 | En combat, les icônes d’effet d’un petit cadre s’affichent à tour de rôle si elles ne tiennent pas toutes : ce qui a augmenté, ce qui a baissé, puis les effets spéciaux. Deux nouvelles lignes de la page Combat des Modificateurs règlent la durée de chaque tour et si tous les cadres changent ensemble. |
-| 150 | En combat, l’icône d’une altération comme le poison ou le sommeil est centrée sous le nom et le niveau est masqué, comme dans le jeu d’origine. Les icônes de vocation et le niveau reviennent une fois l’altération guérie. |
-| 150 | Dans les listes de sorts, treize types de sorts, comme Crame et Antipoison, ont leur propre nouvelle icône. |
-| 150 | Dans les listes d’objets, tous les autres objets ont aussi une icône redessinée. |
+| 152 | En combat, l’icône d’une altération comme le poison ou le sommeil est centrée sous le nom et le niveau est masqué, comme dans le jeu d’origine. Les icônes de vocation et le niveau reviennent une fois l’altération guérie. |
+| 151 | Jusqu’à 32 quêtes simultanées avec reprise automatique des sauvegardes existantes. |
+| 150 | Intégration des PR #28, #29, #32 et #34 (`@simplysanatori`) : alternance des icônes d’effet des petits cadres lorsqu’elles ne tiennent pas toutes (`source/native/battle_icons150.c`), refonte Thumb de la page `SELECT` avec icônes, colonne Soins, noms complets défilants et onglet Ennemis (`source/native/effects151.c`, `source/battle_popup.py`), trois nouvelles lignes Combat dans Modificateurs (`Icônes d’effet`, `Alternance`, `Défilement` dans `source/modifiers.py`, `source/native/modifiers150.c`, `source/native/modifiers151.c`), 13 familles d’icônes de sorts redessinées (`source/spell_icons.py`) et les 220 icônes d’objets 10×10 restantes complétant l’ensemble des 232 (`source/item_icons.py`). |
 | 149 | Intégration des PR #26, #27, #30, #31 et #33 (`@simplysanatori`) : icônes 8×8 dédiées à chaque effet en combat (`source/battle_icons.py`, `source/native/battle_icons149.c`), petites icônes de vocation 9×9 redessinées sur la fenêtre EXP et la page compétences avec `(Max. N)` et boutons bleus L/R + correctif palette 14 terrain (`source/native/bars110.c`, `source/mod.py`), descriptions bleues claires et centrées en 4e ligne FR/EN + 4 formules corrigées (`source/descriptions.py`), 12 icônes d’objets courants 10×10 redessinées (`source/item_icons.py`) et 15 couleurs de cheveux & 15 teintes de peau en création et Relooking (`source/looks.py`). |
 | 148 | Intégration des PR #22, #23 et #24 (`@simplysanatori`) : barre des noms pleine largeur à 5 et barres PV/PM bleu/orange d’origine (`source/name_bar.py`, `source/native/name_bar148.c`), 10 nouveaux correctifs à 6 membres sur sols/soins en menu/Alchimarmite/boutiques/VPC/quêtes/attaque préemptive/Abbaye/Téléportation & Évac’ (`source/party_checks.py`), page `SELECT` sans flash avec fermeture propre en fin de tour (`source/native/effects148.c`) et hauteur de la liste Équipement à cinq (`source/battle_cards.py`). |
 | 147 | Intégration de la PR #21 (`@simplysanatori`) : ajout du menu optionnel Modificateurs (Normal par défaut) sous Transmog dans `Divers` (`source/native/modifiers147.c`, `source/modifiers.py`) pour les Gains (Exp./Or/Objets %/#), la Vitesse (Combat 1x–3x, Marche, Messages) et le Combat (Difficulté Auto/Origine/Difficile, Rencontres), sauvegardé dans `DQ9W6SV1` `0x74B8–0x74C0`, masqué/normal en multijoueur, sans agrandir `autoload[7]`. |
@@ -445,8 +436,6 @@ This archive describes earlier releases. See the current compatibility notes and
 
 ### Équilibrage des ennemis
 
-Ce sont les chiffres de Water’s, la difficulté normale. [Équilibré](#équilibré) a les siens, et Origine laisse tous les ennemis comme dans le jeu d’origine.
-
 **La difficulté s’adapte à ton groupe au début de chaque combat.** Dans les zones concernées, les ennemis gardent leurs statistiques d’origine face à un groupe d’un à trois personnages. Les ennemis reçoivent 15 % du renforcement de la v128 à quatre, 50 % à cinq et 100 % à six. Aucune option à activer.
 
 - Le jeu compte le héros et les équipiers permanents qui participent au combat, même K.O. Les invités du scénario sont exclus. Un groupe de quatre accompagné d’un invité reste donc au palier de quatre.
@@ -468,27 +457,6 @@ Ce sont les chiffres de Water’s, la difficulté normale. [Équilibré](#équil
 Le tableau donne les multiplicateurs appliqués aux valeurs d’origine. Le jeu arrondit les caractéristiques une fois et respecte les plafonds du moteur. La colonne « Base des sorts » indique le multiplicateur des dégâts de base pour les sorts qui bénéficient du bonus. Les dégâts finaux dépendent aussi de la cible. Les PM illimités restent illimités.
 
 **Les onze fiches de gluants métalliques gardent leurs PV d’origine.** Ces paliers ne modifient ni les taux de butin ni les multiplicateurs d’EXP. À partage identique, le bonus de base des gluants métalliques et le multiplicateur individuel de combat donnent toujours environ **×3 d’EXP**.
-
-### Équilibré
-
-Équilibré est un choix de la difficulté dans Modificateurs. Avec un groupe plus grand, les boss tiennent plus longtemps et agissent plus souvent, sans frapper plus fort que dans le jeu d’origine.
-
-| Effectif | PV des boss | Attaque | Défense | Base des sorts | Agilité | Un tour de plus |
-| --- | ---: | ---: | ---: | ---: | ---: | --- |
-| 1 à 3 | ×1 | ×1 | ×1 | ×1 | ×1 | Jamais |
-| 4 | ×2,15 | ×1 | ×1,0375 | ×1 | ×1,045 | Jamais |
-| 5 | ×2,8 | ×1 | ×1,125 | ×1 | ×1,15 | Environ un tour sur trois |
-| 6 | ×3,5 | ×1 | ×1,25 | ×1 | ×1,3 | Environ un tour sur deux |
-
-Les boss qui jouent déjà trois fois n’ont pas de quatrième action. Les monstres ordinaires ont les mêmes chiffres qu’avec Water’s. Seuls certains des plus forts des antres ont 1,4 fois ces PV.
-
-- **Les troubadours** apprennent Protection au niveau 6, Superaccéléro au 14, Mégaprotection au 28, Barrière magique au 34, Décuplo au 40 et Superisolation au 45. Quand ils augmentent une statistique ou une résistance d’un allié, un deuxième en profite aussi, celui qui en a le moins. Cela marche aussi avec le troubadour en vocation secondaire.
-- **Une attaque augmentée** aide aussi les sorts et aptitudes qui ont leurs propres dégâts, de 10 % pour un niveau et 20 % pour deux.
-- **Persécutter** utilise la dextérité et la moitié de l’agilité du voleur quand cela fait plus de dégâts.
-- **Les paladins** réduisent de 15 % les dégâts des sorts et souffles de zone pour toute l’équipe, au lieu de 8 %.
-- **Deux couteaux ou deux éventails** peuvent être équipés à la fois. Le deuxième prend la place du bouclier. Son attaque ne compte que pour le deuxième coup, qui fait la moitié des dégâts et jamais plus de la moitié de ceux de la main principale. Dague toxique frappe deux fois aussi. Il retourne dans le sac quand l’arme principale est d’un autre type.
-
-Les sorts appris par un troubadour restent quand la difficulté change.
 
 <details>
 <summary>Archives · v0.10.0-beta.4 et versions antérieures · versions 57 à 69</summary>

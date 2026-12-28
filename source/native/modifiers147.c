@@ -37,7 +37,7 @@ enum {EXP,GOLD,DROP_CHANCE,DROP_COUNT,BATTLE_SPEED,WALK_SPEED,TEXT_SPEED,
 enum {PAGES=3,PAGE=0x40,MISC=0x15,TIP=0x16,CONFIRM=1};
 
 typedef struct {u8 choices,normal;} Rule;
-#ifdef BUILD152
+#ifdef BUILD153
 enum {USUAL_DIFFICULTY=2};
 #else
 enum {USUAL_DIFFICULTY=0};
@@ -57,7 +57,7 @@ __attribute__((section(".bss.mods"))) static struct {u8 choice[16],page,phase,ha
 /* The choices of a row. In multiplayer every row is on its normal choice. */
 static u32 multiplayer(void){return FN(0x0202b7e8,u32)(FN(0x0202ae28,void)());}
 static u32 chosen(u32 row){
-#ifdef BUILD152    /* Saves from before have 1 for Original, and 2 for Hard, which is part of Water's now */
+#ifdef BUILD153    /* Saves from before have 1 for Original, and 2 for Hard, which is part of Water's now */
     if(row==DIFFICULTY)return (2|0<<2|2<<4|1<<6)>>(mods.choice[row]&3)*2&3;
 #endif
     u32 value=mods.choice[row]^rules[row].normal;
@@ -105,12 +105,12 @@ USED u32 percent_roll(u32 random,u32 n){return roll(FN(0x0207430c,u32,u32)(rando
 USED u32 drop_count(void){return 1<<(mod(DROP_COUNT)-1);}
 
 /* Battle */
-#ifdef BUILD152
+#ifdef BUILD153
 REST
 #endif
 USED u32 difficulty(void){
     u32 members=B(0x023d6aa4,0),mode=mod(DIFFICULTY);
-#ifdef BUILD152
+#ifdef BUILD153
     return !mode||members<3||members>6?0:members-3;
 }
 USED REST u32 rebalanced(void){return mod(DIFFICULTY)==1;}
@@ -162,7 +162,7 @@ PART(".names") static const char names_en[]=
     "EXP\0" X5 "Gold\0" X5 "Item Drops (%)\0" "None\0" "0.5x\0" "1x\0" "2x\0" "Always\0"
     "Item Drops (#)\0" "None\0" "1x\0" "2x\0" "4x\0" "8x\0"
     "Battle Speed\0" S5 "Walking Speed\0" S5 "Message Speed\0" "Normal\0" "Fast\0" "Instant\0"
-#ifdef BUILD152
+#ifdef BUILD153
     "Difficulty\0" "Original\0" "Rebalanced\0" "Water<1>s\0"
 #else
     "Difficulty\0" "Auto\0" "Original\0" "Hard\0"
@@ -181,7 +181,7 @@ PART(".names") static const char names_fr[]=
     "Objets (%)\0" "Rien\0" "0.5x\0" "1x\0" "2x\0" "Tout\0"
     "Objets (#)\0" "Rien\0" "1x\0" "2x\0" "4x\0" "8x\0"
     "Combat\0" S5 "Marche\0" S5 "Messages\0" "Normal\0" "Rapide\0" "Direct\0"
-#ifdef BUILD152
+#ifdef BUILD153
     "Difficult<'e>\0" "Origine\0" "<'E>quilibr<'e>\0" "Water<1>s\0"
 #else
     "Difficult<'e>\0" "Auto\0" "Origine\0" "Difficile\0"
@@ -205,7 +205,7 @@ PART(".tips") static const char tips_en[]=
     "Each drop gives four items.\0" "Each drop gives eight items.\0"
     SPEED("Battles play") SPEED("You walk")
     "Text appears at normal speed.\0" "Text appears faster.\0" "Text appears all at once.\0"
-#ifdef BUILD152
+#ifdef BUILD153
     "Enemies keep their original stats.\0" "Vocations are rebalanced. Bosses get extra HP and turns based on party size.\0"
     "Enemies get stronger with a party of four or more.\0"
 #else
@@ -236,7 +236,7 @@ PART(".tips_fr") static const char tips_fr[]=
     "Quatre objets <`a> la fois.\0" "Huit objets <`a> la fois.\0"
     SPEED("Les combats se jouent") SPEED("Vous marchez")
     "Le texte d<'e>file normalement.\0" "Le texte d<'e>file plus vite.\0" "Le texte s<1>affiche d<1>un coup.\0"
-#ifdef BUILD152
+#ifdef BUILD153
     "Les ennemis gardent leurs stats d<1>origine.\0" "Vocations r<'e><'e>quilibr<'e>es. Les boss ont plus de PV et de tours selon la taille du groupe.\0"
     "Les ennemis sont plus forts d<`e>s quatre h<'e>ros.\0"
 #else
@@ -320,7 +320,7 @@ MENU static void cursor(u8 *manager,u32 rows,u32 at){
 }
 /* The middle of every choice's column, and the first line of the rows. */
 #ifdef BUILD150
-#ifdef BUILD152    /* Rebalanced is wider */
+#ifdef BUILD153    /* Rebalanced is wider */
 static const u8 columns[4][5]={{124,182},{103,156,211},{106,142,179,215},{106,133,160,188,215}};
 #else
 static const u8 columns[4][5]={{124,182},{106,160,215},{106,142,179,215},{106,133,160,188,215}};
@@ -423,7 +423,7 @@ MENU USED void page_open(u8 *camp){
     W(camp,0x1bb8)=PAGE;
     W(camp,0x1bc0)=0;
 }
-#ifdef BUILD152
+#ifdef BUILD153
 MORE __attribute__((noinline)) static void keep(u32 row,u32 value){
     mods.choice[row]=row==DIFFICULTY?(1|3<<2|0<<4)>>value*2&3:value^rules[row].normal;
 }
@@ -463,7 +463,7 @@ MENU USED void page_update(u8 *camp){
     }else if(step&&row<rows){
         u32 r=first[mods.page]+row,value=chosen(r)+step;
         if(value<rules[r].choices){
-#ifdef BUILD152
+#ifdef BUILD153
             keep(r,value);
 #else
             mods.choice[r]=value^rules[r].normal;
@@ -488,7 +488,7 @@ USED __attribute__((section(".start"))) static const u32 header[]={
     0x37343142,(u32)save,(u32)load,(u32)clear,(u32)step,(u32)battle_exp,(u32)battle_gold,(u32)drop_roll,(u32)percent_roll,
     (u32)drop_count,(u32)difficulty,(u32)walk,(u32)letters,(u32)sight,(u32)touch,
     (u32)misc_list,(u32)misc_string,(u32)misc_height,(u32)page_open,(u32)page_update,
-#ifdef BUILD152
+#ifdef BUILD153
     (u32)rebalanced,
 #endif
     (u32)__bss_start,(u32)__bss_end};

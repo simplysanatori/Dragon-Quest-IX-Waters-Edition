@@ -18,13 +18,14 @@ import descriptions
 import item_icons
 import looks
 import mod
+import journal151
 import modifiers
 import new_game
 import rebalance
 import two_weapons
-import spell_icons
 import name_bar
 import party_checks
+import spell_icons
 import customize
 
 CLEAN = "f305494b1059b2bea0b253777f660018b4cc5e74c43ac422732de6bbe7a63b1f"
@@ -47,9 +48,10 @@ BUILD146 = "ac8795dfd103c9033929b1a0a382c194c351fda17fc7795c6235ac88ab92a1c1"
 BUILD147 = "7850008df8a752193c91334709583d1ad2047cdab5eeffb0e136649d35185306"
 BUILD148 = "9fd5c0d500ccec8fdc5736339ebb820f3ee13c53bf854ea8d335658fdf79d080"
 BUILD149 = "e21decd9622a620f73cabe2cc1d1b5c7f44698a66b96641f5092bcf6e3d4f1ba"
-BUILD150 = "c629f2b128ac656b1ad6256d50502e452c4c04213d4dc1dba04a7490f13b643e"
-BUILD151 = "d5895d6f9eca1b65310d13816f6220e063f3c525923aa5ed259f4cfaf2889ed6"
-BUILD152 = "dc496f79186fda50a3e7576fe0d65f93f1781894e1085d16766904f2fba07904"
+BUILD150 = "ea0e01c2a3d385b1d16e4027b190824a9f90407c8ac4a8ac58b7a842403d7630"
+BUILD151 = "0077b96c130d0ddf01635232cf3f4750444de86bda8441461646320ced6f682f"
+BUILD152 = "383672e9849bfde266e6b9b9508bb400b8a5731a18a8235a666c59cda90f51b1"
+BUILD153 = None
 
 
 def check(path, expected=None):
@@ -148,20 +150,20 @@ def run(args):
         item_icons.apply(image, mod, item_icons.FIRST)
         looks.apply(image, mod)
         print("149", check(image, None if args.custom else BUILD149))
-        written = modifiers.apply(image, zig, tmp, mod, 150, written)
+        written = modifiers.apply(image, zig, tmp, mod, 151, written)
         mod.apply150(image, zig, tmp)
         spell_icons.apply(image, mod)
         item_icons.apply(image, mod, item_icons.rest())
-        mod.ailments150(image)
         print("150", check(image, None if args.custom else BUILD150))
-        written = modifiers.apply(image, zig, tmp, mod, 151, written)
-        mod.apply151(image, zig, tmp)
+        journal151.apply(image,mod.asm)
         print("151", check(image, None if args.custom else BUILD151))
-        written = modifiers.apply(image, zig, tmp, mod, 152, written)
+        mod.apply152(image)
+        print("152", check(image, None if args.custom else BUILD152))
+        written = modifiers.apply(image, zig, tmp, mod, 153, written)
         places = rebalance.apply(image, zig, tmp, mod, written["rebalanced"])
         two_weapons.apply(image, zig, tmp, mod, written["rebalanced"], *places)
         new_game.apply(image, zig, tmp, mod)
-        print("152", check(image, None if args.custom else BUILD152))
+        print("153", check(image, None if args.custom else BUILD153))
         if args.custom:
             count = apply(image, customize.edits(image))
             print(f"Custom table edits: {count}")
@@ -192,7 +194,7 @@ if __name__ == "__main__":
     parser.add_argument("--xdelta", default="xdelta3")
     parser.add_argument("--work", type=Path, help="Existing folder for temporary files")
     parser.add_argument("--custom", action="store_true",
-                        help="Use customize.py and allow changed 127/128/129/130/137/138/139/140/141/142/143/144/145/146/147/148/149/150/151/152 output hashes")
+                        help="Use customize.py and allow changed 127/128/129/130/137/138/139/140/141/142/143/144/145/146/147/148/149/150/151/152/153 output hashes")
     try:
         run(parser.parse_args())
     except (OSError, ValueError, subprocess.CalledProcessError) as err:

@@ -1,4 +1,4 @@
-"""Build 152: the Rebalanced difficulty, see native/rebalance152.c for what it does. This puts that code
+"""Build 153: the Rebalanced difficulty, see native/rebalance153.c for what it does. This puts that code
 in the place of an old text function that a later build replaced, and connects it to the game."""
 import os
 import struct
@@ -7,14 +7,14 @@ import subprocess
 from modifiers import LOADER, SCALING, _section
 
 CODE, CODE_END = 0x027B9D18, 0x027BA3EC
-STEPS, STEPS_END = 0x027B245C, 0x027B2800   # A gap between Builds 79 and 81
+STEPS, STEPS_END = 0x027B1AF4, 0x027B1EE4   # In the place of an old damage function, which Build 141 replaced
 RATES = 0x023D2028                          # How much stronger enemies get, from Build 85
 LEVELS, GROWTH = 0x023D1000, 0x023D3000     # Two more parts of the ARM9 file with their own address
 API = "rates turns protection spell_list refresh targets damage".split()
 
 
 def _build(zig, work, source, rebalanced):
-    folder = work / "b152"
+    folder = work / "b153"
     folder.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ)
     env.setdefault("ZIG_GLOBAL_CACHE_DIR", str(work / "zig-global"))
@@ -43,7 +43,7 @@ def apply(source, zig, work, mod, rebalanced):
     asm, rom = mod.asm, mod.ndspy.rom.NintendoDSRom.fromFile(str(source))
     arm9, ovs = bytearray(rom.arm9), rom.loadArm9Overlays()
     fight, action = bytearray(ovs[0].data), bytearray(ovs[24].data)
-    code, to = _build(zig, work, mod.NATIVE / "rebalance152.c", rebalanced)
+    code, to = _build(zig, work, mod.NATIVE / "rebalance153.c", rebalanced)
     bases = {"resident": LOADER, "scaling": SCALING, "levels": LEVELS, "growth": GROWTH}
     parts = {name: (arm9, base - _section(arm9, base)) for name, base in bases.items()}
     parts["fight"], parts["action"] = (fight, ovs[0].ramAddress), (action, ovs[24].ramAddress)
@@ -74,7 +74,9 @@ def apply(source, zig, work, mod, rebalanced):
         steps[name] = STEPS + len(small)
         small += asm(text, steps[name])
     assert len(small) <= STEPS_END - STEPS, len(small)
-    patch("resident", STEPS, bytes(len(small)), small)
+    at = STEPS - parts["resident"][1]
+    assert arm9[at:at + 4] == asm("push {r4-r11,lr}", STEPS)
+    arm9[at:at + len(small)] = small
 
     table = struct.pack("<I", RATES)
     assert arm9[0x027B6F50 - parts["resident"][1]:][:4] == table

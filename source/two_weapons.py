@@ -1,4 +1,4 @@
-"""Build 152: two knives or two fans, see native/two_weapons152.c. This puts that code in the rest of
+"""Build 153: two swords, knives or fans, see native/two_weapons153.c. This puts that code in the rest of
 the two places that rebalance.py uses and behind the Equip screen's own code, and connects it to the game."""
 import os
 import struct
@@ -13,7 +13,7 @@ NO_SHIELD = 0x5200                          # All weapons have a lower number th
 
 
 def _build(zig, work, source, names, start, at, screen):
-    folder = work / "b152"
+    folder = work / "b153"
     folder.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ)
     env.setdefault("ZIG_GLOBAL_CACHE_DIR", str(work / "zig-global"))
@@ -29,14 +29,14 @@ def _build(zig, work, source, names, start, at, screen):
     api = "twice second model tidy grid equip mixed".split()
     (folder / "two.ld").write_text(f"""{values}SECTIONS {{
   . = {screen:#x}; .screen : {{ {' '.join(f'LONG({name})' for name in api)} *(.screen .screen.data) *(.text .text.*) *(.rodata .rodata.*) . = ALIGN(4); }}
-  . = {at:#x}; .battle : {{ *(.battle) . = ALIGN(4); }}
+  . = {at:#x}; .other : {{ *(.other) . = ALIGN(4); }}
   . = {start:#x}; .resident : {{ *(.resident .resident.data) . = ALIGN(4); }}
   /DISCARD/ : {{ *(.ARM.*) *(.comment) *(.note*) *(.eh_frame*) }}
 }}
 """, encoding="utf-8")
     run("ld.lld", "-T", folder / "two.ld", folder / "two.o", "-o", folder / "two.elf")
     parts = []
-    for name in ("resident", "battle", "screen"):
+    for name in ("resident", "other", "screen"):
         run("objcopy", "-O", "binary", f"--only-section=.{name}", folder / "two.elf", folder / f"{name}.bin")
         parts.append((folder / f"{name}.bin").read_bytes())
     return *parts, dict(zip(api, struct.unpack_from(f"<{len(api)}I", parts[2])))
@@ -51,7 +51,7 @@ def apply(source, zig, work, mod, rebalanced, other, start, at):
     resident, main = LOADER - _section(arm9, LOADER), 0x02000000
     screen += bytes(-len(screen) % 4)
     names = {"rebalanced": rebalanced, "refresh": other["refresh"] | 1, "damage": other["damage"] | 1, "models": MODELS}
-    code, small, more, to = _build(zig, work, mod.NATIVE / "two_weapons152.c", names, start, at,
+    code, small, more, to = _build(zig, work, mod.NATIVE / "two_weapons153.c", names, start, at,
                                     ovs[SCREEN].ramAddress + len(screen))
     to = {name: address & ~1 for name, address in to.items()}
     screen += more
@@ -99,7 +99,6 @@ def apply(source, zig, work, mod, rebalanced, other, start, at):
                  f"streq r1,[sp,#0xe0]; strne r1,[sp,#0xdc]; bx lr; nop; .word 0x021555C0; .word {hook:#x}; .word {to['mixed']:#x}",
                  steps["compare"])
     assert start + len(code) <= CODE_END and at + len(small) <= STEPS_END, (start + len(code) - CODE_END, at + len(small) - STEPS_END)
-    assert arm9[at - resident:at - resident + len(small)] == bytes(len(small))
     arm9[start - resident:start - resident + len(code)] = code
     arm9[at - resident:at - resident + len(small)] = small
 
