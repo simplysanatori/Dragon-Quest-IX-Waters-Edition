@@ -49,7 +49,10 @@ PLUS = {
     "moves": {
         49: {"mp": 10},                   # Oomph
         190: {"mp": 24},                  # Caster Sugar, for the whole party like in the patch
-        77: {"mp": 6, "limit": 1499},     # Victimiser
+        77: {"mp": 6, "limit": 1499, "once": True},     # Victimiser
+        # These hit only once, also with two weapons or a Falcon knife earring: Assassin's Stab, Persecutter,
+        # Whopper Chop and Gigathrow
+        **{move: {"once": True} for move in (78, 80, 114, 127)},
         108: {"mp": 8},                   # Hustle Dance
     },
     "spells": {
@@ -119,6 +122,8 @@ def _moves(data, clean, changes, priority):
             change = changes.get(number, {})
             words[2] = words[2] & ~255 | change.get("mp", words[2] & 255)
             words[7] = words[7] & ~0x3FFF | change.get("limit", words[7] & 0x3FFF)
+            if change.get("once"):
+                words[4] &= ~(1 << 20)
             words[5] = words[5] & ~(15 << 28) | change.get("targets", words[5] >> 28) << 28
             struct.pack_into("<15I", head, place, *words)
     return bytes(head)
@@ -411,7 +416,7 @@ def _growth(tables):
 def _numbers(data):
     """The numbers of an archive's moves that the difficulties change, {(move, word): value}"""
     found = [{(words[1] & 4095, n): words[n] for words in struct.iter_unpack("<15I", part[4:4 + 60 * (struct.unpack_from("<I", part)[0] & 4095)])
-              for n in (2, 5, 7, 11)} for name, part in archive(data)[1] if "actdt" in name]
+              for n in (2, 4, 5, 7, 11)} for name, part in archive(data)[1] if "actdt" in name]
     assert all(one == found[0] for one in found)    # The same in every language
     return found[0]
 

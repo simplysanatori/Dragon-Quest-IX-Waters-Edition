@@ -16,7 +16,8 @@
  *   Paladin            protects a bit more
  *   Ranger             stronger against enemies with an ailment or a lowered stat
  * Water's counter and Defence passives are off in difficulties.py. Higher Attack also helps skills with their own
- * damage, and Victimiser, Hustle Dance and Magic Burst are worked out in damage(). */
+ * damage, and Victimiser, Hustle Dance and Magic Burst are worked out in damage(). The strongest spells do about as
+ * much as in Dragon Quest XI, and Hand of God as much as in the original, see row(). */
 typedef unsigned char u8;
 typedef unsigned short u16;
 typedef signed short s16;
@@ -73,6 +74,8 @@ USED const u16 *rates(const u16 *table,u32 row,const u8 *stats){
 /* One more turn, this often in 12 rounds. Members with a second vocation are a lot stronger, so they count:
  * with four from 0 to 4, with five from 4 to 6 and with six from 6 to 9. */
 USED u32 turns(u32 count,const u8 *monster){
+    u32 id=H(monster,0)&1023;
+    if(id-509<2||id-776<4)return count;    /* Mortamor's claws, he has turns of his own */
     if(count>2||!(monster[0x27]&16)||!rebalanced()||!FN(0x23d2000,void)())return count;
     u32 size=FN(0x23d2004,void)(),both=0;    /* 1 is four members */
     for(u32 i=0;i<6;i++){
@@ -80,6 +83,23 @@ USED u32 turns(u32 count,const u8 *monster){
         both+=p&&second(p)-1<12;
     }
     return random(12)<(size>1?size*2+both/2:both)?count+1:count;
+}
+/* What a move's damage is worked out from. Water's has a list of rows, and the game's own numbers count for all others:
+ * the move, how much of six stats counts (the fourth is Magical Might), from and to how much of them, the damage
+ * there, and 0 for the game's numbers after all. */
+typedef struct {u16 move;u8 stats[6];u16 from,to,least,most;u8 own[4];} Row;
+USED const Row *row(u32 move){
+    static const Row rows[]={
+        {102,{0},0,0,0,0,{0}},                         /* Hand of God */
+        {779,{0,0,0,1},480,999,292,780,{1}},           /* Kafrizzle */
+        {780,{0,0,0,1},400,999,185,600,{1}},           /* Kacrackle */
+        {781,{0,0,0,1},205,999,285,740,{1}},           /* Kazammle */
+        {782,{0,0,0,1},400,999,200,600,{1}},           /* Kaswooshle */
+        {783,{0,0,0,1},400,999,210,620,{1}},           /* Kaboomle */
+        {953,{0,0,0,1},270,999,205,650,{1}},           /* Emerald Gale, in Water's also from Magical Mending */
+    };
+    if(rebalanced())for(u32 i=0;i<sizeof(rows)/sizeof(*rows);i++)if(rows[i].move==move)return rows+i;
+    return (const Row*)0x23d4ca0;
 }
 USED u32 protection(void){return rebalanced()?85:92;}
 
@@ -166,10 +186,11 @@ USED void damage(u32 ctx,u32 f,u32 a,u32 hits){
     if(up-1<2&&!(W(a,16)&1)&&(formula?formula>40&&formula!=45&&formula!=57:W(a,8)>>14&255))n=n*(10+up)/10;
     if(has(p,GLADIATOR))n=n*11/10;
     if(has(p,RANGER)&&(bad&AILMENTS||W(state,0x58)&LOWERED))n=n*6/5;
+    if(move==VICTIMISER)n=min(n,1499);
 end:
     W(f,0x54)=min(n,32767);
 }
 
 USED __attribute__((section(".start"))) static const u32 header[]={
     (u32)rates,(u32)turns,(u32)protection,(u32)spell_list,(u32)refresh,(u32)targets,(u32)damage,
-    (u32)cover,(u32)critical,(u32)ailment};
+    (u32)cover,(u32)critical,(u32)ailment,(u32)row};

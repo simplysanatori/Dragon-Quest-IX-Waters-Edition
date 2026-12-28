@@ -13,7 +13,7 @@ STEPS, STEPS_END = 0x027B1AF4, 0x027B1EE4   # In the place of an old damage func
 RATES = 0x023D2028                          # How much stronger enemies get, from Build 85
 LEVELS, GROWTH = 0x023D1000, 0x023D3000     # Two more parts of the ARM9 file with their own address
 SHARE = 0x027B16B0                          # Water's healing for a second ally, with the amounts on the stack
-API = "rates turns protection spell_list refresh targets damage cover critical ailment".split()
+API = "rates turns protection spell_list refresh targets damage cover critical ailment row".split()
 
 
 def expand(arm9, address, code, size):
@@ -69,6 +69,8 @@ def apply(source, zig, work, mod, rebalanced):
         mod._patch_buf142(*parts[where], at, old, new, f"{where} rebalance")
 
     code += bytes(-len(code) % 4)
+    row = CODE + len(code)
+    code += asm(f"push {{r0-r3,r12,lr}}; blx {to['row']}; mov r7,r0; pop {{r0-r3,r12,pc}}", row)
     assert len(code) <= END - CODE, len(code)
     at = OLD - parts["resident"][1]
     assert arm9[at:at + 4] == asm("push {r4-r11,lr}", OLD) and arm9[at - 4:at] == struct.pack("<I", 0x0205AC50)
@@ -113,6 +115,7 @@ def apply(source, zig, work, mod, rebalanced):
 
     # Spells by level, and working out someone's stats again
     patch("levels", 0x023D1CD0, "ldr r4,[pc,#0x40]", f"bl {steps['learned']}")
+    patch("growth", 0x023D483C, "ldr r7,[pc,#0xcc]", f"bl {row}")
     patch("growth", 0x023D38C0, "ldr r0,[pc,#0x34]", f"bl {steps['known']}")
     patch("resident", 0x027C6C84, "bl 0x027C1400", f"blx {to['refresh']}")
 
