@@ -5,8 +5,8 @@
  * can be either of someone's two vocations, and the other one can be what lets them use the weapon.
  *
  * The game already saves, loads and shows a weapon in that place. What's new: the Shield tab of the Equip
- * screen also lists the second weapons and shows a sword in place of the shield, and one goes back in the bag
- * when the main weapon or the vocations don't match. */
+ * screen also lists the second weapons, the first two icons of the Equip and Attributes screens show the kind of
+ * weapon in those places, and one goes back in the bag when the main weapon or the vocations don't match. */
 typedef unsigned char u8;
 typedef signed char s8;
 typedef unsigned short u16;
@@ -19,6 +19,8 @@ typedef unsigned int u32;
 #define RESIDENT __attribute__((noinline,used,section(".resident")))
 #define OTHER __attribute__((noinline,used,section(".other")))      /* Behind the small steps */
 #define SCREEN __attribute__((used,section(".screen")))
+#define STATUS __attribute__((used,section(".status")))    /* The Attributes screen's overlay */
+#define HERE __attribute__((section(".status.tables")))
 
 extern u8 rebalanced[],refresh[],damage[];    /* Of the other parts of Build 153 */
 /* Hidden from the compiler, which would call these directly and never leave the short form of instructions */
@@ -39,6 +41,12 @@ RESIDENT static u32 bag(void){return FN(0x2010838,u32)(game())+0x1d4;}
 /* What a weapon is here, as the vocations that can use two of them, and 0 for all others */
 RESIDENT static u32 kind(u32 id){
     return id-KNIVES<22?FIGHTERS|ACTORS:id-SWORDS<30?FIGHTERS:id-FANS<25?ACTORS:0;
+}
+/* The number of the picture for their main weapon or the shield's place: 0 for a sword, 12 for a shield */
+enum {SHIELD_ART=12};
+OTHER static u32 look(u32 p,u32 place){
+    u32 item=p+(place?SHIELD:WEAPON);
+    return p&&weapon(H(item,ID))?W(item,8)>>4&15:place?SHIELD_ART:0;
 }
 RESIDENT static u32 pair(u32 p){    /* The kind of their main weapon, if they can use two */
     u32 first=W(p,0x950),second=B(p,0x193)-0xd0;
@@ -101,35 +109,68 @@ OTHER void tidy(u32 p){
 /* 1 while the list has weapons too */
 __attribute__((used,section(".screen.data"))) u8 mixed[4]={0};
 
-/* The Shield tab has the Weapon tab's sword on it while there's a weapon in that place. Both are in the video
- * memory already, once in grey and once for the open tab, and the edge of the open tab is part of the tiles
- * next to it. Only the picture inside changes, and the shield is kept here for later. */
-#define TILES(n,row) W(0x6000000+32*(n),4*((row)&7))
+/* The first two tabs show what's in those places: the kind of weapon, or the shield. Each tab's picture is in
+ * the video memory in grey and once more for the open tab, and the edge of an open tab is part of the tiles next
+ * to it. Only the picture inside changes, ten pixels wide and twelve high. The game's own sword and shield are
+ * read from there the first time and the others are `art`, two bits a pixel. */
+extern const u32 art[][12];
+#define TILE(n,row) W(0x6000000+32*(n),4*((row)&7))
 enum {TOP=4,ROWS=12};
-SCREEN static void icon(u32 sword){
-    static const u16 parts[6][4]={    /* Shield, top and bottom, then the sword's */
-        {0xc2,0xd1,0xc0,0xcf},{0xc3,0xd2,0xc1,0xd0},{0x106,0x124,0x102,0x120},{0x107,0x125,0x103,0x121},
-        {0x104,0x122,0xc0,0xcf},{0x109,0x127,0xc1,0xd0}};
-    __attribute__((section(".screen.data"))) static u32 shield[4][ROWS]={{0}};
-    u32 now=!((TILES(0xd1,3)^TILES(0xcf,3))>>12);
-    if(now==sword||(now&&!shield[0][0]))return;
-    for(u32 i=0;i<6;i++){
-        u32 mask=i&1?0xfffffff:~0xfffu;
-        for(u32 n=0;n<ROWS;n++){
-            u32 low=(n+TOP)>>3,to=(u32)&TILES(parts[i][low],n+TOP),*kept=&shield[i&3][n];
-            if(sword&&i<4)*kept=W(to,0)&mask;
-            W(to,0)=(W(to,0)&~mask)|(sword?TILES(parts[i][2+low],n+TOP)&mask:*kept);
-        }
+SCREEN static void icon(u32 tab,u32 kind){
+    static const u16 parts[2][6][2]={    /* Left and right half: grey, open, grey next to an open tab */
+        {{0xc0,0xcf},{0xc1,0xd0},{0x102,0x120},{0x103,0x121},{0xc0,0xcf},{0x105,0x123}},
+        {{0xc2,0xd1},{0xc3,0xd2},{0x106,0x124},{0x107,0x125},{0x104,0x122},{0x109,0x127}}};
+    __attribute__((section(".screen.data"))) static u32 own[2][ROWS]={{0}},last[2]={99,99},seen[2]={0};
+    u32 *middle=&TILE(parts[tab][0][1],8);    /* In every picture this row is different from the game's own */
+    if(last[tab]==kind&&seen[tab]==*middle)return;
+    if(!own[1][ROWS-1])for(u32 i=0;i<4;i++)for(u32 n=0;n<ROWS;n++)for(u32 x=i&1?4:0;x<(i&1?10:4);x++){
+        u32 c=TILE(parts[i>>1][i&1][(n+TOP)>>3],n+TOP)>>(4*(x+4&7))&15;
+        if(c>5&&c<9)own[i>>1][n]|=(c-5)<<2*x;
     }
+    const u32 *rows=!kind?own[0]:kind==SHIELD_ART?own[1]:art[kind-1];
+    for(u32 i=0;i<6;i++)for(u32 n=0;n<ROWS;n++){
+        u32 *to=&TILE(parts[tab][i][(n+TOP)>>3],n+TOP),row=*to;
+        for(u32 x=i&1?4:0;x<(i&1?10:4);x++){
+            u32 c=rows[n]>>2*x&3,at=4*(x+4&7);
+            row=(row&~(15<<at))|(i>>1==1?c+10:c?c+5:1)<<at;
+        }
+        *to=row;
+    }
+    last[tab]=kind,seen[tab]=*middle;
+}
+SCREEN static u32 shown(void){return actor(W(FN(0x21a193c,u32)(W(FN(0x218b5b0,void)(),0x3708)),0x4fc));}
+/* Each time the screen sends its changes to the video memory: someone else, or something else equipped */
+SCREEN void tabs(void){
+    u32 who=shown(),p=who?W(who,0x150):0;
+    icon(0,look(p,0)),icon(1,look(p,1));
+}
+
+/* The same two pictures next to the names on the Attributes screen, each time it shows someone. The Equip screen's
+ * code isn't there then, so nothing here may go through it, also not the jumps the linker adds to far calls. */
+extern const u32 status_art[][12];
+STATUS void names(void){
+    HERE static const u8 parts[2][2][2]={{{0x33,0x42},{0x34,0x43}},{{0x57,0x62},{0x58,0x63}}};    /* Left and right half */
+    HERE static const u8 light[4]={7,8,10,14};    /* The background and the three greys of the game's own sword */
+    __attribute__((section(".status.data"))) static u32 own[2][2][ROWS]={{{0}}},have=0;
+    FN(0x215ef14,void)();
+    u32 who=FN(0x200ff2c,u32,u32)(FN(0x200f398,void)(),W(0x21707e8,0x1c)),p=who?W(who,0x150):0;
+    for(u32 all=have;all<2;all++)for(u32 i=0;i<4;i++)for(u32 n=0;n<ROWS;n++){
+        u32 place=i>>1,right=i&1,at=n+(place?0:TOP),inside=right?0xfffff:0xfffff000,kind=FN(far(look),u32,u32)(p,place),row=0;
+        u32 *to=&W(0x6008000+32*parts[place][right][at>>3],4*(at&7));
+        if(!all){own[place][right][n]=*to&inside;continue;}
+        if(!kind||kind==SHIELD_ART)row=own[!!kind][right][n];
+        else for(u32 x=0;x<5;x++)row|=light[status_art[kind-1][n]>>2*(x+5*right)&3]<<4*(x+3-3*right);
+        *to=(*to&~inside)|row;
+    }
+    have=1;
 }
 
 /* The list of the Shield tab: all shields, then the weapons. Returns 0 to leave it to the game. */
 SCREEN u32 grid(u32 s){
     mixed[0]=0;
-    u32 who=actor(W(FN(0x21a193c,u32)(W(FN(0x218b5b0,void)(),0x3708)),0x4fc)),items=bag();
-    icon(who&&W(who,0x150)&&weapon(H(W(who,0x150),SHIELD+ID)));
+    u32 who=shown(),p=who?W(who,0x150):0,items=bag();
     if(B(s,TAB)!=SHIELDS||B(0x27c6d02,0))return 0;    /* Another tab, or Transmog */
-    u32 main=who&&W(who,0x150)?pair(W(who,0x150)):0,mix=main&&on(),total=0;
+    u32 main=p?pair(p):0,mix=main&&on(),total=0;
     for(u32 write=0;write<2;write++){
         u32 n=0,from=(u32)B(s,PAGE)*16;
         if(write){

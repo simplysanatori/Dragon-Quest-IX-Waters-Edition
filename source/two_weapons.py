@@ -8,11 +8,64 @@ from modifiers import LOADER, _section
 from rebalance import CODE_END, STEPS_END
 
 MODELS, HEAP_END = 0x026FA000, 0x02700000    # The last 24 KB of the extra memory
-SCREEN = 5                                  # The Equip screen's overlay
+SCREEN, STATUS = 5, 4                       # The overlays of the Equip and Attributes screens
 NO_SHIELD = 0x5200                          # All weapons have a lower number than this, all shields a higher one
+# The kinds of weapon for the first two icons of those screens, all hand-drawn. The number is how light a pixel is,
+# in the three greys of the game's own sword, which isn't here because the game already has it.
+TABS = (
+    # spear       knife       wand        whip
+    "....3.....  ........3.  ...1331...  ...3333...",
+    "...332....  .......332  ..133332..  ..32..33..",
+    "..33322...  ......3332  ..333332..  .32....32.",
+    "..33322...  .....3332.  ..333322..  .32.33.32.",
+    "..33322...  ....3332..  ..133221..  .32..3332.",
+    "...332....  ....332...  ...1221...  ..32......",
+    "..11311...  .13.32....  ...1331...  ..332.....",
+    "....3.....  ..133.....  ....32....  ...332....",
+    "....3.....  ...331....  ....32....  ....332...",
+    "....3.....  ..32.31...  ....32....  .....332..",
+    "....3.....  .32.......  ....32....  ......332.",
+    "....2.....  .1........  ....21....  .......11.",
+    # staff       claws       fan         axe
+    "........31  ...3..3..3  ....33....  .33...32..",
+    ".......332  ..33.33.33  .33.33.33.  .333..32..",
+    "......332.  ..32.32.32  .33.33.33.  3333333322",
+    "......32..  .33.33.33.  3.333333.3  3333333322",
+    ".....332..  .32.32.32.  33.3333.33  3333333322",
+    "....332...  33.33.33..  333.33.333  3333..32..",
+    "...332....  32.32.32..  .33333333.  .333..32..",
+    "..332.....  33.33.33..  ..332233..  .33...32..",
+    "..32......  333333332.  ...1331...  ......32..",
+    ".332......  .33333332.  ....33....  ......32..",
+    "332.......  ..1111111.  ....32....  ......32..",
+    "12........  ..3333332.  ....11....  ......21..",
+    # hammer      boomerang   bow
+    ".33333332.  .......33.  .333......",
+    "3333333332  .....33332  .12333....",
+    "3333333332  ...333332.  .1..333...",
+    "3333333332  ..33332...  .1...332..",
+    "3333333322  .33332....  .1....33..",
+    ".22222221.  .3332.....  .1....332.",
+    "...1331...  .3332.....  .1....332.",
+    "....32....  .33332....  .1....33..",
+    "....32....  ..33332...  .1...332..",
+    "....32....  ...333332.  .1..333...",
+    "....32....  .....33332  .12333....",
+    "....21....  .......32.  .333......",
+)
 
 
-def _build(zig, work, source, names, start, at, screen):
+def _art():
+    """The pictures as 12 rows each, two bits for each pixel."""
+    rows = [line.split() for line in TABS]
+    pictures = [[row[column] for row in rows[start:start + 12]]
+                for start in range(0, len(rows), 12) for column in range(len(rows[start]))]
+    assert len(pictures) == 11 and all(len(line) == 10 for picture in pictures for line in picture)
+    return b"".join(struct.pack("<I", sum(int(dot) << 2 * x for x, dot in enumerate(line.replace(".", "0"))))
+                    for picture in pictures for line in picture)
+
+
+def _build(zig, work, source, names, start, at, screen, status):
     folder = work / "b153"
     folder.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ)
@@ -26,17 +79,18 @@ def _build(zig, work, source, names, start, at, screen):
         "-ffreestanding", "-fno-stack-protector", "-fno-unwind-tables", "-fno-asynchronous-unwind-tables",
         "-fno-jump-tables", "-Wall", "-Wextra", "-Werror", "-c", source, "-o", folder / "two.o")
     values = "".join(f"{name} = {value:#x};\n" for name, value in names.items())
-    api = "twice second model tidy grid equip mixed".split()
+    api = "twice second model tidy grid equip mixed tabs names".split()
     (folder / "two.ld").write_text(f"""{values}SECTIONS {{
   . = {screen:#x}; .screen : {{ {' '.join(f'LONG({name})' for name in api)} *(.screen .screen.data) *(.text .text.*) *(.rodata .rodata.*) . = ALIGN(4); }}
   . = {at:#x}; .other : {{ *(.other) . = ALIGN(4); }}
+  . = {status:#x}; .status : {{ *(.status .status.*) . = ALIGN(4); }}
   . = {start:#x}; .resident : {{ *(.resident .resident.data) . = ALIGN(4); }}
   /DISCARD/ : {{ *(.ARM.*) *(.comment) *(.note*) *(.eh_frame*) }}
 }}
 """, encoding="utf-8")
     run("ld.lld", "-T", folder / "two.ld", folder / "two.o", "-o", folder / "two.elf")
     parts = []
-    for name in ("resident", "other", "screen"):
+    for name in ("resident", "other", "screen", "status"):
         run("objcopy", "-O", "binary", f"--only-section=.{name}", folder / "two.elf", folder / f"{name}.bin")
         parts.append((folder / f"{name}.bin").read_bytes())
     return *parts, dict(zip(api, struct.unpack_from(f"<{len(api)}I", parts[2])))
@@ -47,14 +101,20 @@ def apply(source, zig, work, mod, rebalanced, other, start, at):
     asm, rom = mod.asm, mod.ndspy.rom.NintendoDSRom.fromFile(str(source))
     arm9, ovs = bytearray(rom.arm9), rom.loadArm9Overlays()
     fight, screen, action = (bytearray(ovs[number].data) for number in (0, SCREEN, 24))
-    field = bytearray(ovs[17].data)
+    field, person = bytearray(ovs[17].data), bytearray(ovs[23].data)
     resident, main = LOADER - _section(arm9, LOADER), 0x02000000
+    status = bytearray(ovs[STATUS].data)
     screen += bytes(-len(screen) % 4)
-    names = {"rebalanced": rebalanced, "refresh": other["refresh"] | 1, "damage": other["damage"] | 1, "models": MODELS}
-    code, small, more, to = _build(zig, work, mod.NATIVE / "two_weapons153.c", names, start, at,
-                                    ovs[SCREEN].ramAddress + len(screen))
+    status += bytes(-len(status) % 4)
+    names = {"rebalanced": rebalanced, "refresh": other["refresh"] | 1, "damage": other["damage"] | 1, "models": MODELS,
+             "art": ovs[SCREEN].ramAddress + len(screen), "status_art": ovs[STATUS].ramAddress + len(status)}
+    screen += _art()
+    status += _art()
+    code, small, more, last, to = _build(zig, work, mod.NATIVE / "two_weapons153.c", names, start, at,
+                                          ovs[SCREEN].ramAddress + len(screen), ovs[STATUS].ramAddress + len(status))
     to = {name: address & ~1 for name, address in to.items()}
     screen += more
+    status += last
 
     steps = {}
     kind = f"cmp r2,#1; bxne lr; cmp r1,#{NO_SHIELD}; movlo r2,#0; bx lr"
@@ -80,6 +140,7 @@ def apply(source, zig, work, mod, rebalanced, other, start, at):
         "equip": f"push {{r3,lr}}; mov r3,r9; blx {to['equip']}; pop {{r3,pc}}",
         "off": "cmp r7,#8; moveq r1,#1; b 0x02083748",
         "back": f"ldr r12,[pc,#28]; ldrb r12,[r12]; cmp r12,#0; beq 0x0207cb48; mov r1,r3; mov r2,#1; mov r3,#1; b 0x0207c388; nop; .word {to['mixed']}",
+        "tabs": f"push {{r0,lr}}; blx {to['tabs']}; pop {{r0,lr}}; b 0x02155d6c",
         # Someone else on the Shield tab: they may have another kind of weapon
         "switch": "push {r4,lr}; mov r4,r0; bl 0x02155544; add r0,r4,#0x3d00; ldrb r1,[r0,#0xbc]; cmp r1,#1; popne {r4,pc}; "
                   "ldr r1,[r0,#0xcc]; orr r1,r1,#0x300; str r1,[r0,#0xcc]; mov r0,r4; bl 0x021555c0; pop {r4,pc}",
@@ -98,13 +159,21 @@ def apply(source, zig, work, mod, rebalanced, other, start, at):
     small += asm("ldr r0,[pc,#36]; ldr r0,[r0]; ldr r2,[pc,#32]; cmp r0,r2; ldreq r0,[pc,#28]; ldrbeq r0,[r0]; cmpeq r0,#1; "
                  f"streq r1,[sp,#0xe0]; strne r1,[sp,#0xdc]; bx lr; nop; .word 0x021555C0; .word {hook:#x}; .word {to['mixed']:#x}",
                  steps["compare"])
+    # The person on the Equip and Attributes screens: the largest swords need a weapon's memory in the shield's
+    # place too. Those two have room for it, the screen for a new character does not (Attributes returns to 0x021FC600).
+    steps["room"] = at + len(small)
+    small += asm("ldr r10,[r8,r9,lsl #2]; cmp r9,#9; bxne lr; ldrh r0,[sp,#0x1c]; cmp r0,#0xc600; ldreq r10,[r8,#0x20]; bxeq lr; "
+                 f"ldr r0,[pc,#16]; ldr r0,[r0]; ldr r1,[pc,#12]; cmp r0,r1; ldreq r10,[r8,#0x20]; bx lr; .word 0x021555C0; .word {hook:#x}",
+                 steps["room"])
     assert start + len(code) <= CODE_END and at + len(small) <= STEPS_END, (start + len(code) - CODE_END, at + len(small) - STEPS_END)
     arm9[start - resident:start - resident + len(code)] = code
     arm9[at - resident:at - resident + len(small)] = small
 
     where = {"main": (arm9, main), "resident": (arm9, resident), "fight": (fight, ovs[0].ramAddress),
-             "screen": (screen, ovs[SCREEN].ramAddress), "action": (action, ovs[24].ramAddress),
-             "field": (field, ovs[17].ramAddress), "extra": (arm9, 0x023D6000 - _section(arm9, 0x023D6000))}
+             "screen": (screen, ovs[SCREEN].ramAddress), "status": (status, ovs[STATUS].ramAddress),
+             "action": (action, ovs[24].ramAddress),
+             "field": (field, ovs[17].ramAddress), "person": (person, ovs[23].ramAddress),
+             "extra": (arm9, 0x023D6000 - _section(arm9, 0x023D6000))}
 
     def patch(part, place, old, new):
         old, new = (text if isinstance(text, bytes) else asm(text, place) for text in (old, new))
@@ -122,6 +191,7 @@ def apply(source, zig, work, mod, rebalanced, other, start, at):
     patch("resident", 0x027C6C84, f"blx {other['refresh']}", f"blx {to['tidy']}")
     patch("resident", 0x027C8264, f"blx {other['damage']}", f"bl {steps['second']}")
     patch("field", 0x021B3B88, "bl 0x02032698", f"bl {steps['model']}")
+    patch("person", 0x021E4F88, "ldr r10,[r8,r9,lsl #2]", f"bl {steps['room']}")
     patch("extra", 0x023DFDFC, struct.pack("<I", HEAP_END - 0x02401000), struct.pack("<I", MODELS - 0x02401000))
     # Blocking needs a real shield
     patch("main", 0x02085BA8, "cmp r0,#0", f"cmp r0,#{NO_SHIELD}")
@@ -130,14 +200,18 @@ def apply(source, zig, work, mod, rebalanced, other, start, at):
     patch("action", 0x021EC5F8, "cmp r0,#0", f"cmp r0,#{NO_SHIELD}")
 
     patch("screen", 0x021555C0, bytes(screen[0x021555C0 - ovs[SCREEN].ramAddress:][:4]), f"b {own['grid']}")
+    patch("screen", 0x021551CC, "bl 0x02155d6c", f"bl {own['tabs']}")
     patch("screen", 0x021551DC, "bl 0x02155544", f"bl {own['switch']}")
     patch("screen", 0x02157FFC, "mov r0,r5", f"bl {own['place']}")
     patch("screen", 0x021580BC, "bl 0x0208359c", f"bl {own['equip']}")
     patch("screen", 0x02157CA4, "bl 0x02083748", f"bl {own['off']}")
     patch("screen", 0x021582A8, "bl 0x0207cb48", f"bl {own['back']}")
 
-    ovs[SCREEN].ramSize = len(screen)
-    for number, data in ((0, fight), (SCREEN, screen), (17, field), (24, action)):
+    for place in (0x0215FA50, 0x021601C8):
+        patch("status", place, "bl 0x0215ef14", f"blx {to['names']}")
+
+    ovs[SCREEN].ramSize, ovs[STATUS].ramSize = len(screen), len(status)
+    for number, data in ((0, fight), (STATUS, status), (SCREEN, screen), (17, field), (23, person), (24, action)):
         ovs[number].data = bytes(data)
         rom.files[ovs[number].fileID] = ovs[number].save(compress=ovs[number].compressed)
     rom.arm9OverlayTable = mod.ndspy.code.saveOverlayTable(ovs)
