@@ -66,11 +66,13 @@ static void settle(void){
         if(move)W(move,4*memory.moves[i].word)=memory.moves[i].value;
     }
 }
-/* Every file goes through here. The tables have a copy for each difficulty except Water's. */
+/* Every file goes through here. The tables, and the names of what skill points give, have a copy for each difficulty
+ * except Water's. */
 USED u32 open(u32 file,const char *path,u32 nothing){
-    static const char names[]="level\0skillt\0spellt\0mon_b\0mon_mo\0mons_info2\0actdt\0";
+    static const char names[]="level\0skillt\0spellt\0mon_b\0mon_mo\0mons_info2\0actdt\0sklname\0str_gskl\0sta_skl\0";
     char own[32];
-    const char *name=nothing||!which()?0:starts(path+(*path=='/'),"data/prm/");
+    const char *from=path+(*path=='/'),*name=0;
+    if(!nothing&&which()&&!(name=starts(from,"data/prm/")))name=starts(from,"data/bin/menu/");
     if(name)for(const char *s=names;*s;s++){
         if(starts(name,s)){path=place(own,name);break;}
         while(*s)s++;

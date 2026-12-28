@@ -1,7 +1,7 @@
 /* Two weapons of the same kind, or two shields, Build 153 by @simplysanatori.
  *
  * The second weapon goes in the shield's place. With the Rebalanced+ difficulty it hits too, for about half, and its own
- * Attack counts for that hit only.
+ * Attack counts for that hit only. A Thief with 100 points in Acquisitiveness does full damage with it (Dually Deadly).
  * Each weapon also does its own thing: a Falcon blade hits twice in either hand, and poison or more damage to dragons
  * only comes with the hits of the weapon that has it. With two swords or knives the second cut is with the left hand,
  * see left_hand.py.
@@ -149,7 +149,7 @@ RESIDENT u32 order(u32 index,u32 hits,u32 a,u32 id){
 }
 
 /* What a hit is worked out from: the Attack of who does it, or a Paladin's Defence for Blockenspiel */
-enum {BLOCKENSPIEL=134};
+enum {BLOCKENSPIEL=134,DEADLY=163};    /* A move, and what 100 points in Acquisitiveness give */
 OLD static u32 bash(u32 a,u32 p){return (W(a,4)&4095)==BLOCKENSPIEL&&tank(p);}
 OTHER u32 strength(u32 state,u32 a,u32 who){    /* Enemies have that skill too */
     u32 id=H(who,4);
@@ -165,8 +165,8 @@ OLD void second(u32 ctx,u32 f,u32 a,u32 hits,u32 index){
     if(bash(a,p)){W(f,0x54)=n*(shield(H(p,WEAPON+ID))?4:3)/2;return;}    /* The game made it half a hit */
     if(!later(p,index,hits,a))return;
     u32 attack=H(p,0x70),own=attack-(W(W(p,WEAPON),8)&1023)+(W(W(p,SHIELD),8)&1023);
-    if(own>attack)own=attack;    /* Never more than half of the main hand's */
-    n=divide(n*own,2*attack+!attack);
+    if(own>attack)own=attack;    /* Never more than half of the main hand's, or all of it with Dually Deadly */
+    n=divide(n*own,(W(p,0x950)==THIEF||B(p,0x193)==0xd0+THIEF)&&FN(0x2083b10,u32,u32)(p,DEADLY)?attack+!attack:2*attack+!attack);
     W(f,0x54)=n?n:1;
 }
 

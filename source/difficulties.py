@@ -11,13 +11,15 @@ import struct
 import subprocess
 
 import balance_patch as patch
-from euro152 import col
+from euro152 import col, repack
 from formats import archive, tagged
 from modifiers import CODE as MENU, LOADER, NAMES, _section
 from rebalance import expand
 
 TABLES = ["actdt_a.gp2", "actdt_b.gp2", "mon_btldata.nat", "mon_moddata.nat", "skilltable.bin", "spelltable.bin",
           "mons_info2.nat", *(f"level{n}.bin" for n in range(1, 13))]
+# The names of what skill points give, on their page and in the list of someone's skills, and the messages about them
+TEXTS = ["sklname.gp2", "sta_skl.gp2", "str_gskl.gp2"]
 FOLDERS = "orp"
 DIGITS = "0123456789abcdefghijklmnopqrstuvwxyz"
 
@@ -62,6 +64,17 @@ PLUS = {
         11: {30: 38},           # Luminary: Multiheal
     },
 }
+
+# The Thief's own skills in Rebalanced+: Treasure Eye Land instead of Nose for Treasure at 42 points, and at 100
+# Dually Deadly from Dragon Quest XI. While Thief is one of their vocations, the second weapon does full damage, see
+# native/two_weapons153.c. The Spanish name is the one of Dragon Quest XI, the French, German and Italian are drafts.
+AT_42, AT_100, TREASURE_EYE_LAND = 159, 163, 213
+LEARNS = 23     # A new message, the game has them up to 22
+DUALLY_DEADLY = {"en": ("Dually Deadly", "<Cap><ACTOR> learns Dually Deadly!"),
+                 "fr": ("Ambidextrie", "<Cap><ACTOR> apprend Ambidextrie<!>"),
+                 "de": ("Beidh<:a>ndigkeit", "<Cap><ACTOR> erlernt das Talent Beidh<:a>ndigkeit!"),
+                 "it": ("Ambidestria", "<Cap><ACTOR> impara Ambidestria!"),
+                 "es": ("Doble mortal", "<Cap><ACTOR> aprende Doble mortal.")}
 
 
 def growth(jumps):
@@ -151,6 +164,49 @@ def _spells(data, lists):
     return head + data[16:start] + rows + data[end - 4:]
 
 
+def _thief(data):
+    data = bytearray(data)
+    for at, values in _records(bytes(data), 102):
+        if values[0] == AT_42:
+            values[3] = values[6] = TREASURE_EYE_LAND
+        elif values[0] == AT_100:
+            values[3:7], values[8] = [0] * 4, LEARNS
+        struct.pack_into(f"<{len(values)}I", data, at, *values)
+    return bytes(data)
+
+
+def _names(name, data, language):
+    """One language of a file in TEXTS with the Thief's new skills"""
+    count, start, size, strings = struct.unpack_from("<4I", data)
+    text, message = (part.encode("ascii") + b"\0" for part in DUALLY_DEADLY[language])
+    records, new = bytearray(data[:start]), message if name == "str_gskl.gp2" else text
+    if name == "str_gskl.gp2":
+        (at, total), = ((at, values[0]) for at, values in _records(data, 102))
+        struct.pack_into("<I", records, at, total + 1)
+        while records[-4:] == b"\xff" * 4:
+            del records[-4:]
+        records += records[-12:-8] + struct.pack("<2I", LEARNS, size) + b"\xff" * 4
+        records += b"\xff" * (-len(records) % 16)
+        count += 1
+    else:
+        rows = {values[0]: (at, values) for at, values in _records(data, 102 if name == "sklname.gp2" else 103)}
+        struct.pack_into("<I", records, rows[AT_42][0] + 4, rows[AT_100][1][1])
+        struct.pack_into("<I", records, rows[AT_100][0] + 4, size)
+        if name == "sklname.gp2":       # An ability or something else
+            struct.pack_into("<I", records, rows[AT_100][0] + 8, 0)
+    struct.pack_into("<4I", records, 0, count, len(records), size + len(new), strings + 1)
+    result = bytes(records) + data[start:start + size] + new
+    return result + b"\xff" * (-len(result) % 16)
+
+
+def texts(name, data):
+    parts = {part: _names(name, table, part[-6:-4]) for part, table in archive(data)[1] if part[-6:-4] in DUALLY_DEADLY}
+    assert len(parts) == 5
+    for table in parts.values():
+        tagged(table)       # Checks the records
+    return repack(data, parts)
+
+
 FIELDS = dict(hp=0x5C, mp=0x5E, attack=0x60, defence=0x62, agility=0x64)
 RESISTANCES = ("fire ice wind blast earth dark light weapon dazzle sleep death mp_drain confusion fizzle stun poison "
                "paralysis blunt sap decelerate magic charm").split()
@@ -231,6 +287,7 @@ def tables(clean, water):
         new = _with(new, changes)
     assert all(len(lines) <= 20 for lines in new.values())
     plus["spelltable.bin"] = _spells(water["spelltable.bin"], new)
+    plus["skilltable.bin"] = _thief(rebalanced["skilltable.bin"])
     for name in ("actdt_a.gp2", "actdt_b.gp2"):
         changes = rebalanced[name]
         more = {move: {**changes.get(move, {}), **change} for move, change in PLUS["moves"].items()}
@@ -429,6 +486,10 @@ def apply(source, clean, zig, work, mod, language):
     resident, growth, extension = (base - _section(arm9, base) for base in (LOADER, 0x023D3000, 0x023D6000))
     both = [{name: bytes(one.getFileByName(f"data/prm/{name}")) for name in TABLES} for one in (before, rom)]
     files = tables(*both)
+    for name in TEXTS:
+        data = bytes(before.getFileByName(("data/bin/menu/" if name == "sta_skl.gp2" else "data/prm/") + name))
+        for letter in FOLDERS:
+            files[letter][name] = texts(name, data) if letter == "p" else data
 
     # What goes into memory
     at = TREES - 0x02000000
