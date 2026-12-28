@@ -223,6 +223,16 @@ def _monsters(data, changes):
     return bytes(data)
 
 
+def _smarter(data):
+    """Bosses on the game's highest AI level: they know if they have the MP, and don't use Disruptive Wave when there's
+    nothing to wipe. Those with a fixed order of moves get the one below, the game has no such boss on the highest."""
+    data = bytearray(data)
+    for at in range(4, len(data) - 131, 132):
+        if data[at + 0x27] & 16:
+            data[at + 0x10] = data[at + 0x10] & ~0x18 | (8 if data[at + 0x10] >> 5 == 3 else 16)
+    return bytes(data)
+
+
 def _on_map(data, changes):
     data = bytearray(data)
     for row, hp in changes.items():
@@ -288,6 +298,7 @@ def tables(clean, water):
     assert all(len(lines) <= 20 for lines in new.values())
     plus["spelltable.bin"] = _spells(water["spelltable.bin"], new)
     plus["skilltable.bin"] = _thief(rebalanced["skilltable.bin"])
+    plus["mon_btldata.nat"] = _smarter(rebalanced["mon_btldata.nat"])
     for name in ("actdt_a.gp2", "actdt_b.gp2"):
         changes = rebalanced[name]
         more = {move: {**changes.get(move, {}), **change} for move, change in PLUS["moves"].items()}

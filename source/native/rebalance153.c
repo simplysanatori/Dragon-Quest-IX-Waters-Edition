@@ -4,6 +4,7 @@
  * Bosses with four to six members have more HP and a bit more Defence, but the Attack and spells of the original.
  * They sometimes act once more in a round, more often with a bigger party and with every member who has a second
  * vocation.
+ * They think a bit more too, see choose(), and difficulties.py puts most of them on the game's highest AI level.
  *
  * The passives start from Water's (combat79.inc), which still run for Rebalanced+, and change these:
  *   Warrior            also takes some hits for an ally in danger
@@ -53,6 +54,8 @@ static u32 second(u32 p){return B(p,0x193)-0xd0;}
 __attribute__((noinline)) static u32 has(u32 p,u32 vocation){return p&&(W(p,0x950)==vocation||second(p)==vocation);}
 static u32 kind(u32 a){return W(a,24)>>5&127;}
 
+static u8 loud,swung,other;    /* What bosses did, for choose() */
+
 /* Bosses: HP, MP, Attack, Defence and Agility in 1/400, for four, five and six members. MP and Agility
  * grow like in the table of Build 85, and so does everything of the other monsters. Only the strongest
  * ones in the grottoes get more HP, they'd be over too soon. */
@@ -61,6 +64,7 @@ USED const u16 *rates(const u16 *table,u32 row,const u8 *stats){
     static u16 own[5]={1};
     const u16 *line=table+row;
     if(!rebalanced())return line;
+    loud=0;    /* A new battle */
     for(u32 i=0;i<5;i++)own[i]=line[i];
     if(stats[-5]&16){
         u32 n=row/5-3;
@@ -84,6 +88,38 @@ USED u32 turns(u32 count,const u8 *monster){
     }
     return random(12)<(size>1?size*2+both/2:both)?count+1:count;
 }
+/* Bosses, before the game's own rule for a move they'd like to use:
+ * - Something that stops several members at once (sleep, stun, confusion, paralysis) only every other round.
+ * - Below half of their HP they don't attack a second time in a round before they've done something else, and don't
+ *   waste a turn laughing.
+ * - On the highest AI level the game leaves out everyone an attack would hardly hurt, and doesn't attack while dazzled.
+ *   Bosses still do, or nobody could draw them away from the others. For that they ask for SWIPE, the same attack
+ *   without that rule.
+ * The number is the move to ask the game about, and 0 is no. */
+enum {ATTACK=1,SWIPE=244,LAUGH=577};
+static u32 boss(u32 id){
+    u32 a=enemy(id)&&rebalanced()?actor(id):0;
+    return a&&B(W(a,0x148),0x27)&16?a:0;
+}
+static u32 stops(u32 a){return (W(a,20)>>28)-3<2&&(W(a,8)>>8&3)==1&&kind(a)<25&&0x1200500>>kind(a)&1;}
+USED u32 choose(u32 ctx,u32 battle,u32 move,u32 id){
+    u32 a=boss(id),half;
+    (void)ctx;(void)battle;
+    if(!a)return move;
+    a=W(a,0x138);
+    half=H(a,0)*2<=H(a,4);
+    if(move==ATTACK)return half&&(swung&~other)>>(id&7)&1?0:SWIPE;
+    if(move==LAUGH&&half)return 0;
+    return loud&&stops(FN(0x2079e3c,u32,u32)(FN(0x20797ec,u32)(game()),move))?0:move;
+}
+/* This is what they do. */
+USED void chosen(u32 a,u32 id){
+    if(!boss(id))return;
+    if((W(a,4)&4095)==ATTACK)swung|=1<<(id&7);
+    else if(kind(a)!=34)other|=1<<(id&7);    /* 34 only goes on to other moves */
+    if(stops(a))loud=2;
+}
+USED void next(void){swung=other=0;if(loud)loud--;}
 /* What a move's damage is worked out from. Water's has a list of rows, and the game's own numbers count for all others:
  * the move, how much of six stats counts (the fourth is Magical Might), from and to how much of them, the damage
  * there, and 0 for the game's numbers after all. */
@@ -193,4 +229,4 @@ end:
 
 USED __attribute__((section(".start"))) static const u32 header[]={
     (u32)rates,(u32)turns,(u32)protection,(u32)spell_list,(u32)refresh,(u32)targets,(u32)damage,
-    (u32)cover,(u32)critical,(u32)ailment,(u32)row};
+    (u32)cover,(u32)critical,(u32)ailment,(u32)row,(u32)choose,(u32)chosen,(u32)next};

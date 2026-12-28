@@ -8,12 +8,13 @@ from battle_popup import _table
 from modifiers import LOADER, SCALING, _section
 
 CODE, END = 0x02705020, 0x02706000          # Behind the second weapons' models
+ENEMY_RULE = 0x021F66CC                        # If an enemy may use a move now, and on whom
 OLD, CODE_END = 0x027B9D18, 0x027BA3EC      # An old text function that a later build replaced, for two_weapons.py
 STEPS, STEPS_END = 0x027B1AF4, 0x027B1EE4   # In the place of an old damage function, which Build 141 replaced
 RATES = 0x023D2028                          # How much stronger enemies get, from Build 85
 LEVELS, GROWTH = 0x023D1000, 0x023D3000     # Two more parts of the ARM9 file with their own address
 SHARE = 0x027B16B0                          # Water's healing for a second ally, with the amounts on the stack
-API = "rates turns protection spell_list refresh targets damage cover critical ailment row".split()
+API = "rates turns protection spell_list refresh targets damage cover critical ailment row choose chosen next".split()
 
 
 def expand(arm9, address, code, size):
@@ -42,7 +43,7 @@ def _build(zig, work, source, rebalanced):
         "-fno-jump-tables", "-Wall", "-Wextra", "-Werror", "-c", source, "-o", folder / "rebalance.o")
     (folder / "rebalance.ld").write_text(f"""is_rebalanced = {rebalanced:#x};
 SECTIONS {{
-  . = {CODE:#x}; .text : {{ KEEP(*(.start)) *(.text .text.*) *(.rodata .rodata.*) *(.data .data.*) . = ALIGN(4); }}
+  . = {CODE:#x}; .text : {{ KEEP(*(.start)) *(.text .text.*) *(.rodata .rodata.*) *(.data .data.*) *(.bss .bss.*) . = ALIGN(4); }}
   /DISCARD/ : {{ *(.ARM.*) *(.comment) *(.note*) *(.eh_frame*) }}
 }}
 """, encoding="utf-8")
@@ -60,6 +61,7 @@ def apply(source, zig, work, mod, rebalanced):
     code, to = _build(zig, work, mod.NATIVE / "rebalance153.c", rebalanced)
     bases = {"resident": LOADER, "scaling": SCALING, "levels": LEVELS, "growth": GROWTH}
     parts = {name: (arm9, base - _section(arm9, base)) for name, base in bases.items()}
+    parts["main"] = (arm9, 0x02000000)
     parts["fight"], parts["action"] = (fight, ovs[0].ramAddress), (action, ovs[24].ramAddress)
 
     def patch(where, at, old, new):
@@ -71,6 +73,15 @@ def apply(source, zig, work, mod, rebalanced):
     code += bytes(-len(code) % 4)
     row = CODE + len(code)
     code += asm(f"push {{r0-r3,r12,lr}}; blx {to['row']}; mov r7,r0; pop {{r0-r3,r12,pc}}", row)
+    more = {}
+    for name, text in {
+        "choose": f"""push {{r0-r3,r12,lr}}; blx {to['choose']}; str r0,[sp,#8]; cmp r0,#0; pop {{r0-r3,r12,lr}}
+            moveq r0,#0; bxeq lr; b {ENEMY_RULE}""",
+        "chosen": f"push {{r1-r3,r12,lr}}; mov r0,r7; ldr r1,[sp,#28]; blx {to['chosen']}; ldr r0,[r7,#0x18]; pop {{r1-r3,r12,pc}}",
+        "next": f"push {{r0-r3,r12,lr}}; blx {to['next']}; mov r6,#0; pop {{r0-r3,r12,pc}}",
+    }.items():
+        more[name] = CODE + len(code)
+        code += asm(text, more[name])
     assert len(code) <= END - CODE, len(code)
     at = OLD - parts["resident"][1]
     assert arm9[at:at + 4] == asm("push {r4-r11,lr}", OLD) and arm9[at - 4:at] == struct.pack("<I", 0x0205AC50)
@@ -112,6 +123,11 @@ def apply(source, zig, work, mod, rebalanced):
     patch("action", 0x021EBF4C, "bl 0x02154C68", f"bl {steps['cover']}")
     patch("fight", 0x02156D84, "mov r5,r0", f"bl {steps['critical']}")
     patch("fight", 0x02156A7C, "bl 0x0200C7D4", f"bl {steps['ailment']}")
+
+    # What bosses do next, and the start of a round
+    patch("main", 0x0208A340, f"bl {ENEMY_RULE}", f"bl {more['choose']}")
+    patch("main", 0x0208A350, "ldr r0,[r7,#0x18]", f"bl {more['chosen']}")
+    patch("fight", 0x0215D5F4, "mov r6,#0", f"bl {more['next']}")
 
     # Spells by level, and working out someone's stats again
     patch("levels", 0x023D1CD0, "ldr r4,[pc,#0x40]", f"bl {steps['learned']}")
