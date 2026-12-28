@@ -238,6 +238,10 @@ def apply(source, zig, work, mod, rebalanced, other, start, at):
     patch("field", 0x021B3B88, "bl 0x02032698", f"bl {steps['model']}")
     patch("person", 0x021E4F88, "ldr r10,[r8,r9,lsl #2]", f"bl {steps['room']}")
     patch("extra", 0x023DFDFC, struct.pack("<I", HEAP_END - 0x02401000), struct.pack("<I", MODELS - 0x02401000))
+    # How someone stands in battle, from a table with a line of 28 bytes for each kind of weapon. A shield in the
+    # weapon's place would be the line after the last one, so it gets the first, the same as no weapon.
+    patch("field", 0x02191848, "ldr r2,[r4,#0x29c]; mov r1,#0x1c; lsl r2,r2,#0x17; lsr r2,r2,#0x1b; mla r7,r2,r1,r0",
+          "ldrb r2,[r4,#0x29c]; cmp r2,#0xc0; movhs r2,#0; rsb r2,r2,r2,lsl #3; add r7,r0,r2,lsr #2")
     # Blocking needs a real shield
     patch("main", 0x02085BA8, "cmp r0,#0", f"cmp r0,#{NO_SHIELD}")
     patch("main", 0x02085C10, "mov r0,r5", f"bl {steps['guard']}")    # The shield skills count for both shields
