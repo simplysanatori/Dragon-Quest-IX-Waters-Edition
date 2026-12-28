@@ -17,6 +17,7 @@ typedef unsigned int u32;
 /* The byte in the save. 0 to 3 are all Water's, because saves from before have 0, 1 or 2 there. */
 enum {ORIGINAL=4,REBALANCED,PLUS};
 enum {GROWTH=0x27bc000,TREES=0x20ee758,WEAPONS=0x20dd1e8,WATERS_SPELLS=0x27c1000};
+enum {PARTY=0x23dbf00,COUNT=6,STORED=0x2c8c,NATIVE=0xf7c,FIELD=0x21b6c2c};    /* Everyone's ID in order, and how many */
 enum {FIRST=0x950,SECOND=0x193,BEEN=0x954,LEVELS=0x16c,SPELLS=0x910,ID=0x568,WEAPON=0x294};
 enum {VISIBLE=0xd0,HIDDEN=0xb0,SAVED=0x79d0,SAVED_HIDDEN=0x79b0};    /* The second vocation is one of these plus its number */
 
@@ -25,6 +26,7 @@ enum {VISIBLE=0xd0,HIDDEN=0xb0,SAVED=0x79d0,SAVED_HIDDEN=0x79b0};    /* The seco
 typedef struct {u8 trees[68]; u16 weapons[12]; u8 taught[12],spells[128*3]; struct {u16 move,word; u32 value;} moves[];} Memory;
 extern Memory memory;
 extern u8 opened[];         /* The game's own way to open a file */
+extern const char texts[];  /* For the menu, see difficulties.py */
 /* Whose tables are in memory, whose stats everyone has, and if both have to be looked at again */
 static u8 applied,everyone,stale,again;
 
@@ -102,8 +104,42 @@ USED void person(u32 p){
     }
     FN(0x27c1400,u32)(p);
 }
+/* How many members are too many. Rebalanced has the party size of the original game. */
+static u32 others(void){
+    u32 n=B(PARTY,COUNT);
+    return which()==REBALANCED&&!online()&&n-5<2?n-4:0;
+}
+static u32 data(void){return FN(0x2010838,u32)(game());}
+/* Patty's list and the save have room for 13, with everyone in the first four places. */
+static u32 room(void){return B(data(),STORED)+B(data(),NATIVE)+others()<14;}
+/* What the Modifiers menu says about the choice while it would send someone away */
+USED const char *notice(void){
+    if(!others())return 0;
+    const char *s=texts;
+    for(u32 i=(FN(0x200fb10,u32)(game())==2)*2+!room();i--;)while(*s++);
+    return s;
+}
+/* The members in the last places go to Patty in Stornway, the way the game itself does it when a multiplayer game
+ * starts. What they carry goes in the bag, like when Patty asks them to leave. */
+static void leave(void){
+    u32 gone=0;
+    while(others()&&W(FIELD,0)==0xe92d4018){    /* Only the field has that code */
+        u32 last=PARTY+B(PARTY,COUNT)-1;
+        if(B(last,0)==FN(0x20100b8,u32)(game()))last--;
+        u32 id=B(last,0);
+        FN(0x21b6bb8,u32)(id);
+        if((int)FN(FIELD,u32,u32)(id,0)<0)break;
+        gone=1;
+    }
+    if(gone){    /* What the game does after it, and the cards on the top screen are drawn again */
+        u32 leader=FN(0x200fddc,u32)(game()),cards=W(W(W(0x200f3a0,0),0),0x36d0);
+        if(leader)FN(0x20397dc,u32,u32)(leader,1);
+        if(cards)B(cards,0x55e)=15;
+    }
+}
 /* The Modifiers menu closes, a new game starts, or a save has been read */
 USED void changed(void){
+    if(others()&&!room())B(0x27cffc7,0)=everyone;
     u32 mode=which();
     settle();
     if(everyone==mode&&!stale)return;
@@ -122,6 +158,7 @@ USED void changed(void){
         for(u32 n=0;n<4;n+=2)if(H(p,0x1c+n)>H(p,0x6c+n))H(p,0x1c+n)=H(p,0x6c+n);
     }
     again=stale=0;
+    leave();
 }
 /* A save is about to be read. Its members come before the choices, and need the right tables already. */
 USED void early(u32 data){
@@ -151,4 +188,4 @@ USED void vocation(u32 p,u32 v){
 }
 
 USED __attribute__((section(".start"))) static const u32 header[]={
-    (u32)open,(u32)person,(u32)changed,(u32)save,(u32)load,(u32)vocation,(u32)early};
+    (u32)open,(u32)person,(u32)changed,(u32)save,(u32)load,(u32)vocation,(u32)early,(u32)notice};

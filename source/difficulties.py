@@ -12,8 +12,9 @@ import subprocess
 
 import balance_patch as patch
 from battle_popup import _table
+from euro152 import col
 from formats import archive, tagged
-from modifiers import LOADER, _section
+from modifiers import CODE as MENU, LOADER, NAMES, _section
 
 TABLES = ["actdt_a.gp2", "actdt_b.gp2", "mon_btldata.nat", "mon_moddata.nat", "skilltable.bin", "spelltable.bin",
           "mons_info2.nat", *(f"level{n}.bin" for n in range(1, 13))]
@@ -234,10 +235,88 @@ def tables(clean, water):
     return dict(zip(FOLDERS, (original, rebalanced, plus)))
 
 
+# Build 152 translated the Modifiers menu of Build 151. Its text goes into this build's too, with these for the
+# difficulties: three choices and what they do, then four.
+CHOICES = {
+    "en": ("Auto|Original|Hard", "Original|Rebal.|Rebal.+|Water"),
+    "de": ("Auto|Original|Schwer", "Original|Rebal.|Rebal.+|Water"),
+    "it": ("Auto|Base|Alta", "Base|Equil.|Equil.+|Water"),
+    "es": ("Auto|Original|Alta", "Original|Equil.|Equil.+|Water"),
+}
+ABOUT = {
+    "en": ("Enemies get stronger with a party of four or more.|Enemies keep their original stats.|"
+           "Enemies are always as strong as for a party of six.",
+           "The original game<1>s stats, spells and enemies.|The original game rebalanced. Four members, one vocation "
+           "each.|Vocations are rebalanced. Bosses get extra HP and turns based on party size.|"
+           "Enemies get stronger with a party of four or more."),
+    "de": ("Gegner ab vier Helden stärker.|Originalwerte der Gegner.|Gegner wie bei sechs Helden.",
+           "Werte, Zauber und Gegner des Originals.|Original mit neuer Balance, vier Helden, eine Berufung.|"
+           "Neue Balance, Bosse je nach Gruppe stärker.|Gegner ab vier Helden stärker."),
+    "it": ("Nemici più forti da 4 eroi.|Statistiche originali dei nemici.|Nemici come con 6 eroi.",
+           "Statistiche, incantesimi e nemici originali.|Originale riequilibrato, 4 eroi, una vocazione.|"
+           "Vocazioni riequilibrate, boss secondo il gruppo.|Nemici più forti da 4 eroi."),
+    "es": ("Rivales más fuertes desde 4 héroes.|Atributos originales de los rivales.|Rivales como para 6 héroes.",
+           "Atributos, conjuros y rivales originales.|Original reequilibrado, 4 héroes, una vocación.|"
+           "Vocaciones reequilibradas, jefes según el grupo.|Rivales más fuertes desde 4 héroes."),
+}
+# The first and last string of each text that Build 152 translated in the menu, and where it is
+TRANSLATED = ((("menu", NAMES), "Modifiers", "Fast"),
+              (("resident", MENU), "Battles give no EXP.", "Effects scroll faster on the SELECT page."),
+              (("menu", NAMES), "Allows you to change settings such as EXP, speed and difficulty.", None))
+
+
+def translation(source, mod, written, language):
+    """Puts the text of Build 152 into what Build 151 wrote, which makes that its new `written`, and returns a
+    function that puts it into the new menu."""
+    written = dict(written)
+    if language not in ("de", "it", "es"):
+        return written, bytes
+    rom = mod.ndspy.rom.NintendoDSRom.fromFile(str(source))
+    arm9, menu = bytes(rom.arm9), rom.loadArm9Overlays([2])[2]
+    data = {"resident": (arm9, LOADER - _section(arm9, LOADER)), "menu": (menu.data, menu.ramAddress)}
+    pairs = []
+    for (where, at), first, last in TRANSLATED:
+        block, (now, base) = written[where, at], data[where]
+        start = block.index(first.encode() + b"\0")
+        end = block.rindex((last or first).encode() + b"\0") + len(last or first) + 1
+        old, new = block[start:end], bytes(now[at - base + start:at - base + end])
+        written[where, at] = block[:start] + new + block[end:]
+        new = new.rstrip(b"\0") + b"\0"
+        for texts in (CHOICES, ABOUT):
+            for part, lines in ((old, texts["en"]), (new, texts[language])):
+                before, after = (col(line.split("|")) for line in lines)
+                if before in part and (last or first) != first:
+                    assert part.count(before) == 1
+                    old, new = (old.replace(before, after), new) if part is old else (old, new.replace(before, after))
+        pairs.append((old, new))
+
+    def translate(part):
+        for old, new in pairs:
+            if old in part:
+                assert part.count(old) == 1 and len(new) <= len(old), (language, len(old), len(new), old[:20])
+                part = part.replace(old, new.ljust(len(old), b"\0"))
+        return part
+    return written, translate
+
+
+# In the Modifiers menu, when someone would have to leave: that there's room for them, and that there isn't
+LEAVE = {
+    "en": ("Members in places 5 and 6 go to Patty in Stornway, and their items go in the bag.",
+           "Only for a party of four, and Patty has no room for the others. This won<1>t change."),
+    "fr": ("Les h<'e>ros 5 et 6 iront chez Tulipe <`a> Ablithia, et leurs objets dans le sac.",
+           "Pour quatre h<'e>ros, mais Tulipe n<1>a plus de place. Rien ne changera."),
+    "de": ("Helden 5 und 6 gehen zu Hilda in Stinsbruck, ihre Objekte in den Beutel.",
+           "Nur für vier Helden, und Hilda hat keinen Platz mehr. Es ändert sich nichts."),
+    "it": ("Gli eroi 5 e 6 vanno da Patty a Stornland e i loro oggetti nella borsa.",
+           "Solo per quattro eroi, ma Patty non ha più posto. Non cambierà nulla."),
+    "es": ("Los héroes 5 y 6 irán con Petricia a Pedranía y sus objetos a la bolsa.",
+           "Solo para cuatro héroes, pero Petricia no tiene sitio. No cambiará nada."),
+}
+
 # native/difficulty153.c and the gates go into a part of the extra memory that nothing uses, and what it reads into
 # another one. New blocks of the ARM9 file take them there.
 CODE, DATA, ROOM = 0x02700000, 0x0277F000, 0x1000
-API = "open person changed save load vocation early".split()
+API = "open person changed save load vocation early notice".split()
 TREES, TREES_SIZE = 0x020EE758, 65              # Each vocation's five trees
 CLEAN_WEAPONS, WEAPONS = 0x020DD1AC, 0x020DD1E8  # Which weapons they can use: a function in the clean game, then a list
 WATERS_SPELLS = 0x027C1000
@@ -282,7 +361,7 @@ def _gate(neutral, limit):
             f"cmp r1,#{limit}; blo other; msr cpsr_f,r12; pop {{r1,r12}}; STAY; other: msr cpsr_f,r12; pop {{r1,r12}}; {neutral}")
 
 
-def _build(zig, work, source, opened):
+def _build(zig, work, source, opened, texts):
     folder = work / "b153"
     folder.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ)
@@ -296,6 +375,7 @@ def _build(zig, work, source, opened):
         "-ffreestanding", "-fno-stack-protector", "-fno-unwind-tables", "-fno-asynchronous-unwind-tables",
         "-fno-jump-tables", "-Wall", "-Wextra", "-Werror", "-c", source, "-o", folder / "difficulty.o")
     (folder / "difficulty.ld").write_text(f"""opened = {opened:#x};
+texts = {texts:#x};
 memory = {DATA + 16:#x};
 SECTIONS {{
   . = {CODE:#x}; .text : {{ KEEP(*(.start)) *(.text .text.*) *(.rodata .rodata.*) *(.data .data.*) . = ALIGN(4); }}
@@ -347,12 +427,12 @@ def _expand(arm9, address, code, size):
     struct.pack_into("<II", arm9, params, start + len(code), stop + len(code) + 12)
 
 
-def apply(source, clean, zig, work, mod):
+def apply(source, clean, zig, work, mod, language):
     """`clean` is the player's own copy of the game."""
     asm, open_rom = mod.asm, mod.ndspy.rom.NintendoDSRom.fromFile
     rom, before = open_rom(str(source)), open_rom(str(clean))
     arm9, old9 = bytearray(rom.arm9), bytes(before.loadArm9().sections[0].data)
-    resident, growth = (base - _section(arm9, base) for base in (LOADER, 0x023D3000))
+    resident, growth, extension = (base - _section(arm9, base) for base in (LOADER, 0x023D3000, 0x023D6000))
     both = [{name: bytes(one.getFileByName(f"data/prm/{name}")) for name in TABLES} for one in (before, rom)]
     files = tables(*both)
 
@@ -386,10 +466,11 @@ def apply(source, clean, zig, work, mod):
 
     # The code, and one gate for each place. The game's own way to open a file starts with two instructions of the old one.
     old = "push {r4-r6,lr}; mov r6,r2"
-    size = len(_build(zig, work, mod.NATIVE / "difficulty153.c", CODE)[0])
-    code, to = _build(zig, work, mod.NATIVE / "difficulty153.c", CODE + size)
+    size = len(_build(zig, work, mod.NATIVE / "difficulty153.c", CODE, CODE)[0])
+    code, to = _build(zig, work, mod.NATIVE / "difficulty153.c", CODE + size, CODE + size + 12)
     assert len(code) == size
-    code += asm(f"{old}; b 0x020D8BAC", CODE + size)
+    code += asm(f"{old}; b 0x020D8BAC", CODE + size) + col([*LEAVE[language], *LEAVE["fr"]])
+    code += bytes(-len(code) % 4)
 
     def step(text):
         nonlocal code
@@ -397,7 +478,7 @@ def apply(source, clean, zig, work, mod):
         code += asm(text, place)
         return place
 
-    where = {"main": 0x02000000, "resident": resident, "growth": growth}
+    where = {"main": 0x02000000, "resident": resident, "growth": growth, "extension": extension}
 
     def patch_in(part, place, old, new):
         old, new = (text if isinstance(text, bytes) else asm(text, place) for text in (old, new))
@@ -417,6 +498,29 @@ def apply(source, clean, zig, work, mod):
     patch_in("resident", ALLTRADES, "push {r4-r7,r11,lr}", f"b {here}")
     patch_in("main", 0x020D8BA4, old, asm("ldr pc,[pc,#-4]", 0) + struct.pack("<I", to["open"]))
 
+    # The six cards on the field open and close with the four of the original game. With 233 or 234 in one of the
+    # first four places there can be fewer of those, and the cards stayed shut. Now they follow the last one there is.
+    ovs = rom.loadArm9Overlays([2, 3])
+    for number, place in ((2, 0x0216E450), (3, 0x02180D90), ("water/walk6.bin", 0x150), ("water/qmark.bin", 0x29490)):
+        data, base = (ovs[number].data, ovs[number].ramAddress) if type(number) is int else (rom.getFileByName(number), 0)
+        data = bytearray(data)
+        mod._patch_buf142(data, base, place, asm(CARD, place), asm(NEW_CARD, place), "cards")
+        if type(number) is int:
+            ovs[number].data = bytes(data)
+            rom.files[ovs[number].fileID] = ovs[number].save(compress=ovs[number].compressed)
+        else:
+            rom.setFileByName(number, bytes(data))
+    table = rom.loadArm9Overlays()
+    for number in ovs:
+        table[number].compressedSize = ovs[number].compressedSize
+    rom.arm9OverlayTable = mod.ndspy.code.saveOverlayTable(table)
+
+    # Joining at Patty's place: full with six members, or with four
+    code_at, = (n for n in range(0x023DFBA0, 0x023DFC00, 4) if arm9[n - extension:][:8] == asm("cmp r0,#6; bx lr", n))
+    here = step("push {r1}; mov r1,#0x27C0000; orr r1,r1,#0xFF00; ldrb r1,[r1,#0xC7]; cmp r1,#5; moveq r1,#4; movne r1,#6; "
+                "cmp r0,r1; pop {r1}; bx lr")
+    patch_in("extension", code_at, "cmp r0,#6", f"b {here}")
+
     # Reading a save
     here = step(f"push {{r0-r3,r12,lr}}; ldr r12,[pc,#4]; blx r12; b next; .word {to['early']}; next: "
                 f"pop {{r0-r3,r12,lr}}; b {READ[1]}")
@@ -435,6 +539,12 @@ def apply(source, clean, zig, work, mod):
     rom.arm9 = bytes(arm9)
     rom.saveToFile(str(source))
     return to
+
+
+CARD = """mov r0,#0; mov r1,#0; again: ldrb r2,[r6,r1]; cmp r2,#4; movlo r0,r1; add r1,r1,#1; cmp r1,#4; blo again;
+          cmp r5,#4; ldrblo r2,[r6,r5]; cmplo r2,#4; movlo r0,r5"""
+NEW_CARD = """mov r0,#3; again: ldrb r2,[r6,r0]; cmp r2,#4; subhs r0,r0,#1; bhs again;
+          cmp r5,#4; ldrblo r2,[r6,r5]; cmplo r2,#4; movlo r0,r5; ldrb r1,[r4,#0x75c]; cmp r0,r1; subhs r0,r1,#1"""
 
 
 def _exp(data, gate, asm):

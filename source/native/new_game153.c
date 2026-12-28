@@ -76,7 +76,7 @@ USED void start(u8 *creator){
         size=W(data,4);
         copy(data+8,to,size);
     }
-    for(u32 i=0;i<PAGES;i++)now.at[i]=i==PAGES-1;    /* Rebalanced, the others stay as they are */
+    for(u32 i=0;i<PAGES;i++)now.at[i]=i==PAGES-1?2:0;    /* Rebal.+, and the usual speeds */
     now.page=0;
     show();
     H(SCREEN,0xa)=3|1<<2|26<<8;

@@ -199,6 +199,8 @@ def apply(source, zig, work, mod, rebalanced, other, start, at):
     patch("main", 0x0208491C, "ldrne r1,[r1,#8]", f"blne {steps['preview']}")
     patch("main", 0x02084058, "lsr r0,r0,#0x1c", f"bl {steps['compare']}")
     patch("action", 0x021E80AC, "ldrh r0,[r0,#8]", f"bl {steps['strength']}")
+    # When a spell is paid, the game only asks for the lower cost if someone has its own skill for it
+    patch("action", 0x021EBC90, "beq 0x021ebca4", "mov r0,r0")
     patch("action", 0x021EC6EC, "bl 0x02074958", f"bl {steps['order']}")
     patch("resident", 0x027C6C84, f"blx {other['refresh']}", f"blx {to['tidy']}")
     patch("resident", 0x027C8264, f"blx {other['damage']}", f"bl {steps['second']}")

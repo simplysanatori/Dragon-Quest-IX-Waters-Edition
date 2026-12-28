@@ -9,6 +9,7 @@ import subprocess
 import zlib
 
 import looks
+from euro152 import enc
 from modifiers import LOADER, STATE, _section
 
 # The page's name in the list, its heading, and every choice with what it does. The names are the Modifiers menu's.
@@ -47,6 +48,54 @@ TEXT = {
           "le groupe. Les sages paient 20% de PM en moins, et certaines vocations peuvent tenir deux armes.",
           "Les niveaux, comp<'e>tences et passifs de Water, avec dix nouveaux sorts. Les ennemis sont plus forts "
           "d<`e>s quatre h<'e>ros."]))),
+    "de": ("Einstellungen wählen",
+           "Du kannst sie unter Optionen im Menü Versch. jederzeit ändern.", (
+        ("Kampftempo", "Kampftempo", SPEEDS,
+         ["Kämpfe laufen mit normalem Tempo."] + [f"Kämpfe laufen mit {speed} Tempo." for speed in SPEEDS[1:]]),
+        ("Lauftempo", "Lauftempo", SPEEDS,
+         ["Du läufst mit normalem Tempo."] + [f"Du läufst mit {speed} Tempo." for speed in SPEEDS[1:]]),
+        ("Texttempo", "Texttempo", ("Normal", "Schnell", "Sofort"),
+         ["So schnell erscheint Text, wenn jemand mit dir spricht."] * 3),
+        ("Schwere", "Schwere", ("Original", "Rebal.", "Rebal.+", "Water"),
+         ["Stufen, Fähigkeiten, Zauber und Gegner des Originals, mit jeder Gruppengröße.",
+          "Das Original mit anderen Stufen, Zaubern, MP-Kosten und Gegnerwerten. Höchstens vier Helden mit einer "
+          "Berufung.",
+          "Rebal. mit bis zu sechs Helden und zweiter Berufung. Bosse haben je nach Gruppe mehr LP und Züge. Weise "
+          "zahlen 20% weniger MP, und manche Berufungen halten zwei Waffen.",
+          "Stufen, Fähigkeiten und Passive von Water, mit zehn neuen Zaubern. Gegner werden ab vier Helden "
+          "stärker."]))),
+    "it": ("Scegli le opzioni",
+           "Puoi cambiare queste opzioni quando vuoi nella voce Opzioni del menu Varie.", (
+        ("Battaglia", "Velocità battaglia", SPEEDS,
+         ["Le battaglie vanno a velocità normale."] + [f"Le battaglie vanno a velocità {speed}." for speed in SPEEDS[1:]]),
+        ("Cammino", "Cammino", SPEEDS,
+         ["Cammini a velocità normale."] + [f"Cammini a velocità {speed}." for speed in SPEEDS[1:]]),
+        ("Testo", "Testo", ("Normale", "Veloce", "Subito"),
+         ["Il testo appare a questa velocità quando qualcuno ti parla."] * 3),
+        ("Difficoltà", "Difficoltà", ("Base", "Equil.", "Equil.+", "Water"),
+         ["Livelli, abilità, incantesimi e nemici originali, con qualsiasi gruppo.",
+          "Il gioco originale con altri livelli, incantesimi, costi in PM e nemici. Al massimo quattro eroi, con una "
+          "sola vocazione.",
+          "Equil. con un massimo di sei eroi e una seconda vocazione. I boss hanno più PV e turni secondo il gruppo. "
+          "I saggi pagano il 20% di PM in meno, e alcune vocazioni tengono due armi.",
+          "Livelli, abilità e passive di Water, con dieci nuovi incantesimi. I nemici sono più forti da quattro "
+          "eroi."]))),
+    "es": ("Elige los ajustes",
+           "Puedes cambiarlos cuando quieras en Ajustes, en el menú Misc.", (
+        ("Combate", "Ritmo de combate", SPEEDS,
+         ["Los combates van a velocidad normal."] + [f"Los combates van a velocidad {speed}." for speed in SPEEDS[1:]]),
+        ("Caminar", "Caminar", SPEEDS,
+         ["Caminas a velocidad normal."] + [f"Caminas a velocidad {speed}." for speed in SPEEDS[1:]]),
+        ("Texto", "Texto", ("Normal", "Rápido", "Ya"),
+         ["El texto aparece a esta velocidad cuando alguien te habla."] * 3),
+        ("Dificultad", "Dificultad", ("Original", "Equil.", "Equil.+", "Water"),
+         ["Los niveles, habilidades, conjuros y rivales originales, con cualquier grupo.",
+          "El juego original con otros niveles, conjuros, costes de PM y rivales. Hasta cuatro héroes, con una sola "
+          "vocación.",
+          "Equil. con hasta seis héroes y una segunda vocación. Los jefes tienen más PV y turnos según el grupo. Los "
+          "sabios pagan un 20% menos de PM, y algunas vocaciones llevan dos armas.",
+          "Niveles, habilidades y pasivas de Water, con diez conjuros nuevos. Los rivales son más fuertes desde "
+          "cuatro héroes."]))),
 }
 LINE = 13
 # The descriptions have their own layer: tiles from the left edge, how far down the first line is, and how far
@@ -192,7 +241,6 @@ class _Canvas:
 
 ROWS, ROW_Y, ROW_X = 4, 48, 13              # The list on the top screen, and where its cells start
 OWN = 5                                     # Palettes for what the game's own don't cover
-START = 1                                   # The difficulty a new game starts on
 
 
 class Pages:
@@ -207,7 +255,8 @@ class Pages:
             names = [name for name, _ in archive(raw)[1]]
             return looks._Page(raw, archive, names.index(f"bg_cm_{name}{end}.pac"))
 
-        self.title, self.note, self.pages = TEXT[language]
+        coded = lambda text: enc(text) if isinstance(text, str) else type(text)(coded(part) for part in text)
+        self.title, self.note, self.pages = coded(TEXT[language])
         self.colon = " :" if language == "fr" else ":"
         self.sans, self.serif = (Font(read(f"data/pack_lv5/fi_{font}.bin"), read(f"data/pack_lv5/fd_{font}.bin"))
                                  for font in ("s7", "me"))
@@ -473,22 +522,23 @@ SECTIONS {{
     return code, [entry - 1 for entry in entries]
 
 
-def apply(source, zig, work, mod):
+def apply(source, zig, work, mod, language):
     asm, rom = mod.asm, mod.ndspy.rom.NintendoDSRom.fromFile(str(source))
     arm9, ovs = bytearray(rom.arm9), rom.loadArm9Overlays()
     resident, creator = LOADER - _section(arm9, LOADER), bytearray(ovs[9].data)
 
     files = {}
-    for language in TEXT:
-        files[language] = _file(Pages(rom.getFileByName, mod.archive, language))
-        packed = _archive("pages.pac", files[language])
+    # The game reads the French file in French and the English one in any other language.
+    for slot, own in (("en", language if language != "fr" else "en"), ("fr", "fr")):
+        files[slot] = _file(Pages(rom.getFileByName, mod.archive, own))
+        packed = _archive("pages.pac", files[slot])
         # The game reads the file into one buffer and unpacks it right behind. It can be this small.
-        assert len(packed) + len(files[language]) <= 0x28000, (len(packed), len(files[language]))
-        assert mod.archive(packed) == (0, [("pages.pac", files[language])])
-        files[language] = packed
+        assert len(packed) + len(files[slot]) <= 0x28000, (len(packed), len(files[slot]))
+        assert mod.archive(packed) == (0, [("pages.pac", files[slot])])
+        files[slot] = packed
     water = next(folder for name, folder in rom.filenames.folders if name == "water")
     folder, name = FILE.split("/")[1:]
-    water.folders.append((folder, mod.ndspy.fnt.Folder(files=[name.format(language) for language in files],
+    water.folders.append((folder, mod.ndspy.fnt.Folder(files=[name.format(slot) for slot in files],
                                                        firstID=len(rom.files))))
     rom.files += files.values()
 

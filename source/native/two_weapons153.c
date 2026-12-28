@@ -82,7 +82,7 @@ static inline u32 divide(u32 a,u32 b){
 /* Who attacks twice: the game only had the Falcon blade here. */
 OTHER u32 twice(u32 p){return (s16)H(p,WEAPON+ID)>0&&(W(p,0x2f4)&4||both(p));}
 
-/* What something costs them, in all menus and when it's paid: Sages pay a third less. The game's own skill for that
+/* What something costs them, in all menus and when it's paid: Sages pay a fifth less. The game's own skill for that
  * takes a quarter off. 255 stands for all their MP. */
 enum {CHEAPER=0x106,ALL_MP=255};
 OTHER u32 price(u32 who,u32 mp){
@@ -90,7 +90,7 @@ OTHER u32 price(u32 who,u32 mp){
     if(!who)return 0;
     if(!p)return mp;
     if(FN(0x2083b10,u32,u32)(p,CHEAPER))mp=(3*mp+3)>>2;
-    return !all&&(W(p,0x950)==SAGE||B(p,0x193)==0xd0+SAGE)&&on()?divide(2*mp+2,3):mp;
+    return !all&&(W(p,0x950)==SAGE||B(p,0x193)==0xd0+SAGE)&&on()?divide(4*mp+4,5):mp;
 }
 
 /* On the field and in battle a shield's model gets half the memory of a weapon's, so the second weapon's model

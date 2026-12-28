@@ -332,11 +332,7 @@ MENU static void cursor(u8 *manager,u32 rows,u32 at){
 }
 /* The middle of every choice's column, and the first line of the rows. */
 #ifdef BUILD150
-#ifdef BUILD153    /* Rebalanced is wider */
-static const u8 columns[4][5]={{124,182},{103,156,211},{106,142,179,215},{106,133,160,188,215}};
-#else
 static const u8 columns[4][5]={{124,182},{106,160,215},{106,142,179,215},{106,133,160,188,215}};
-#endif
 #define COLUMNS(count) columns[(count)-2]
 #else
 static const u8 columns[3][5]={{124,182},{106,160,215},{106,133,160,188,215}};
@@ -371,6 +367,10 @@ MENU static void write_tip(char *o,u32 at){
     u32 rows=rows_on_page(),row=at-1<rows?first[mods.page]+at-1:0;
 #ifdef BUILD151
     if(row==SCROLLING&&french()){FORMAT(o,"%s",string(tips_more_fr,chosen(row)));return;}
+#endif
+#ifdef BUILD153    /* A difficulty with a smaller party */
+    u32 notice=row==DIFFICULTY?FN(W(0x2700000,28),void)():0;
+    if(notice){FORMAT(o,"%s",(const char*)notice);return;}
 #endif
     FORMAT(o,"%s",at-1<rows?string(TEXT(tips),place(row,0)+chosen(row)):TEXT(menu_tip));
 }

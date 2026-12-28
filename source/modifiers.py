@@ -91,7 +91,7 @@ SECTIONS {{
     return code, parts[1:], dict(zip(names, api[1:]))
 
 
-def apply(source, zig, work, mod, build=147, earlier=None):
+def apply(source, zig, work, mod, build=147, earlier=None, translate=bytes):
     """Returns everything it wrote, which is what a later build finds and replaces."""
     written = {}
     asm, rom = mod.asm, mod.ndspy.rom.NintendoDSRom.fromFile(str(source))
@@ -115,7 +115,8 @@ def apply(source, zig, work, mod, build=147, earlier=None):
     transmog = written["transmog"] = earlier["transmog"] if earlier else (
         _target(word(load_at), load_at),
         _target(struct.unpack_from("<I", menu, name_at - ovs[2].ramAddress)[0], name_at))
-    code, (more, rest, french, page, names), to = _build(zig, work, mod.NATIVE / f"modifiers{build}.c", transmog, asm, build)
+    code, parts, to = _build(zig, work, mod.NATIVE / f"modifiers{build}.c", transmog, asm, build)
+    code, more, rest, french, page, names = map(translate, (code, *parts))
 
     written["rebalanced"] = to.get("rebalanced")
 

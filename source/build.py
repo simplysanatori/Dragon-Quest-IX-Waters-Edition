@@ -54,7 +54,7 @@ BUILD149 = "e21decd9622a620f73cabe2cc1d1b5c7f44698a66b96641f5092bcf6e3d4f1ba"
 BUILD150 = "ea0e01c2a3d385b1d16e4027b190824a9f90407c8ac4a8ac58b7a842403d7630"
 BUILD151 = "0077b96c130d0ddf01635232cf3f4750444de86bda8441461646320ced6f682f"
 BUILD152 = {'en': 'cd0af08f0f9639f537a71de885a43040074e95201467dbf3ed22e3f196162abb', 'fr': 'cd0af08f0f9639f537a71de885a43040074e95201467dbf3ed22e3f196162abb', 'de': '7a67eb17f4ed6c94d9e6b1de5c058e635a0cc552aee6f28cdbb25c0e7abb6125', 'it': '8f3f6cfc0c0c204437629956c30d0d78f78744d553d7b39a5ae0f20a3a0abaf4', 'es': '32eed2f115e7c024da6726953df64173592f45b31ea0d5500224d96d5bc7b03c'}
-BUILD153 = {'en': 'acb3775bbc1d5d1c56b43de7ca41c03497097ffe9632b0481d32352f26441438', 'fr': 'acb3775bbc1d5d1c56b43de7ca41c03497097ffe9632b0481d32352f26441438', 'de': '', 'it': '', 'es': ''}
+BUILD153 = {'en': '1de9749a020ae9f0157269d9ecd81041cca3f5abbef7cd4264a1d1c2338558fd', 'fr': '1de9749a020ae9f0157269d9ecd81041cca3f5abbef7cd4264a1d1c2338558fd', 'de': '', 'it': '', 'es': ''}
 
 
 def check(path, expected=None):
@@ -163,12 +163,12 @@ def run(args):
         euro152.apply(image,args.language)
         print("152",args.language, check(image, None if args.custom else BUILD152[args.language]))
         mod.apply153(image)
-        written = modifiers.apply(image, zig, tmp, mod, 153, written)
+        written = modifiers.apply(image, zig, tmp, mod, 153, *difficulties.translation(image, mod, written, args.language))
         places = rebalance.apply(image, zig, tmp, mod, written["rebalanced"])
         two_weapons.apply(image, zig, tmp, mod, written["rebalanced"], *places)
-        new_game.apply(image, zig, tmp, mod)
+        new_game.apply(image, zig, tmp, mod, args.language)
         party_tactics.apply(image, mod)
-        difficulties.apply(image, clean, zig, tmp, mod)
+        difficulties.apply(image, clean, zig, tmp, mod, args.language)
         print("153",args.language, check(image, None if args.custom else BUILD153[args.language]))
         if args.custom:
             count = apply(image, customize.edits(image))
