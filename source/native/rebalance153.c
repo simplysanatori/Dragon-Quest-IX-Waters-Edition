@@ -3,8 +3,20 @@
  *
  * Bosses with four to six members have more HP and a bit more Defence, but the Attack and spells of the original.
  * They sometimes act once more in a round, more often with a bigger party and with every member who has a second
- * vocation. The Minstrel's buffs for one ally reach a second one, and higher Attack also helps skills with their own
- * damage. Paladins protect a bit more, and Persecutter and Victimiser use the Thief's own stats. */
+ * vocation.
+ *
+ * The passives start from Water's (combat79.inc), which still run for Rebalanced+, and change these:
+ *   Warrior            also takes some hits for an ally in danger
+ *   Priest             a third of a healing spell for a second ally, not half
+ *   Mage               one spell in ten is stronger, not 15%
+ *   Martial Artist     more critical hits instead of the counter
+ *   Thief              ailments work more often, and Persecutter uses the Thief's own stats
+ *   Minstrel           buffs for one ally reach a second one
+ *   Gladiator          deals and takes 10% more instead of ignoring some Defence
+ *   Paladin            protects a bit more
+ *   Ranger             stronger against enemies with an ailment or a lowered stat
+ * Water's counter and Defence passives are off in difficulties.py. Higher Attack also helps skills with their own
+ * damage, and Victimiser, Hustle Dance and Magic Burst are worked out in damage(). */
 typedef unsigned char u8;
 typedef unsigned short u16;
 typedef signed short s16;
@@ -19,7 +31,11 @@ extern u8 is_rebalanced[];    /* In the Modifiers menu */
 /* Hidden from the compiler, which would call these directly and never leave the short form of instructions */
 static inline u32 far(const void *p){__asm__("":"+l"(p));return (u32)p;}
 #define rebalanced() FN(far(is_rebalanced),void)()
-enum {THIEF=5,MINSTREL=6,PERSECUTTER=80};
+enum {WARRIOR=1,MAGE=3,ARTIST,THIEF,MINSTREL,GLADIATOR,RANGER=12};
+enum {MAGIC_BURST=28,VICTIMISER=77,PERSECUTTER=80,HUSTLE_DANCE=108};
+/* In someone's state: the ailments an enemy can have (poison, paralysis, sleep, confusion, dazzle, fizzle, stun),
+ * and the bit of each stat's stage that says it's lowered */
+enum {POISON=1<<1,PARALYSIS=1<<3,AILMENTS=0x8017a,LOWERED=0x24924924};
 
 /* The DS has its own function to divide. */
 __attribute__((naked,used)) void __aeabi_uidiv(void){__asm__("swi #9\n bx lr");}
@@ -99,22 +115,61 @@ USED u32 targets(u32 count,u32 order,u16 *list){
     }
     return count;
 }
-/* After everything else has changed the damage */
-USED void damage(u32 ctx,u32 f,u32 a,u32 hits){
-    if(B(0x27cffc7,0)-4u>1)FN(0x27c0a90,u32,u32,u32,u32)(ctx,f,a,hits);    /* Water's passives */
-    u32 n=W(f,0x54);
-    if(!a||kind(a)!=1||!n||!member(H(f,0xd2))||!enemy(H(f,0xd0))||!rebalanced())return;
-    u32 who=actor(H(f,0xd2)),target=actor(H(f,0xd0)),p=live(who),s=p?W(who,0x138):0;
-    if(!s||!target||(W(target,0x144)&&H(W(target,0x144),10)&4096))return;    /* Metal monsters */
-    u32 formula=W(a,24)>>18&511,up=stage(s,0);
-    if((W(a,4)&4095)==PERSECUTTER&&has(p,THIEF)){
-        u32 own=min(((W(p,4)&1023)+(H(s,12)&1023)/2)*5/8,700)*(95+random(11))/100;
-        if(own>n)n=own;
+/* An enemy's physical attack on one member with less than a quarter of their HP: a Warrior with more HP who can act
+ * takes the hit instead, 35 times out of 100. */
+USED u32 cover(u32 target,u32 from,u32 a,u32 battle){
+    u32 reach=W(a,20)>>28,who=member(target)&&enemy(from)?actor(target):0,hurt=who?W(who,0x138):0;
+    if(!hurt||kind(a)!=1||!(W(a,16)&8)||(reach!=2&&reach!=5)||!H(hurt,0)||H(hurt,0)*4u>=H(hurt,4)||!rebalanced())return target;
+    for(u32 k=0;k<6;k++){
+        u32 id=k<4?k:229+k;
+        who=actor(id);
+        if(id==target||!has(live(who),WARRIOR)||H(W(who,0x138),0)<=H(hurt,0)||FN(0x2155f9c,u32,u32,u32)(battle,id,0))continue;
+        return random(100)<35?id:target;
     }
-    /* Damage of its own, or only from the level */
-    if(up-1<2&&(formula?formula>40&&formula!=45&&formula!=57:W(a,8)>>14&255))n=n*(10+up)/10;
+    return target;
+}
+/* The chance of a critical hit in percent, for a physical attack that can have one at all */
+enum {FIVE=0x40a00000,MORE=0x3f933333};    /* 5 and 1.15, as the game has them */
+USED u32 critical(u32 chance,u32 who,u32 a){
+    return chance&&W(a,16)&8&&has(live(who),ARTIST)&&rebalanced()?FN(0x200b9bc,u32,u32)(chance,FIVE):chance;
+}
+/* How often an ailment or a lowered stat works */
+USED u32 ailment(u32 chance,u32 id,u32 target){
+    return enemy(target)&&member(id)&&has(live(actor(id)),THIEF)&&rebalanced()?FN(0x200c7d4,u32,u32)(chance,MORE):chance;
+}
+/* After everything else has changed the damage. Healing comes through here too. */
+USED void damage(u32 ctx,u32 f,u32 a,u32 hits){
+    u32 plus=rebalanced(),*echo=&W(0x27cc040,0);    /* If this spell is one of the Mage's stronger ones: 0 is not known yet */
+    if(plus&&!*echo)*echo=1+(random(100)<10);
+    if(B(0x27cffc7,0)-4u>1)FN(0x27c0a90,u32,u32,u32,u32)(ctx,f,a,hits);    /* Water's passives */
+    u32 n=W(f,0x54),from=H(f,0xd2),to=H(f,0xd0);
+    if(!plus||!a||!n)return;
+    u32 who=actor(from),target=actor(to),p=member(from)?live(who):0,move=W(a,4)&4095;
+    if(!who||!target)return;
+    u32 own=W(who,0x138),state=W(target,0x138);
+    if(!own||!state)return;
+    if(kind(a)==2&&p&&move==HUSTLE_DANCE)n=min(70+(W(own,16)&1023)*35/100,300)*(95+random(11))/100;
+    if(kind(a)!=1)goto end;
+    if(member(to)){
+        if(enemy(from)&&has(live(target),GLADIATOR))n=n*11/10;
+        goto end;
+    }
+    if(!p||!enemy(to)||(W(target,0x144)&&H(W(target,0x144),10)&4096))return;    /* Metal monsters */
+    u32 formula=W(a,24)>>18&511,up=stage(own,0),bad=W(state,0x14);
+    if(move==MAGIC_BURST)n=min(n*5/3,9999);    /* 2.5 times the MP, 1.5 in the game */
+    if(move==VICTIMISER&&bad&(POISON|PARALYSIS))n=min(n*7/3,1499);    /* 3.5 times the damage, also 1.5 in the game */
+    if(move==PERSECUTTER&&has(p,THIEF)){
+        u32 thief=min(((W(p,4)&1023)+(H(own,12)&1023)/2)*5/8,700)*(95+random(11))/100;
+        if(thief>n)n=thief;
+    }
+    /* Damage of its own, or only from the level, but no spells */
+    if(up-1<2&&!(W(a,16)&1)&&(formula?formula>40&&formula!=45&&formula!=57:W(a,8)>>14&255))n=n*(10+up)/10;
+    if(has(p,GLADIATOR))n=n*11/10;
+    if(has(p,RANGER)&&(bad&AILMENTS||W(state,0x58)&LOWERED))n=n*6/5;
+end:
     W(f,0x54)=min(n,32767);
 }
 
 USED __attribute__((section(".start"))) static const u32 header[]={
-    (u32)rates,(u32)turns,(u32)protection,(u32)spell_list,(u32)refresh,(u32)targets,(u32)damage};
+    (u32)rates,(u32)turns,(u32)protection,(u32)spell_list,(u32)refresh,(u32)targets,(u32)damage,
+    (u32)cover,(u32)critical,(u32)ailment};

@@ -1,16 +1,30 @@
 """Build 153: the Rebalanced difficulty, see native/rebalance153.c for what it does. This puts that code
-in the place of an old text function that a later build replaced, and connects it to the game."""
+in memory that two_weapons.py keeps free, and connects it to the game."""
 import os
 import struct
 import subprocess
 
+from battle_popup import _table
 from modifiers import LOADER, SCALING, _section
 
-CODE, CODE_END = 0x027B9D18, 0x027BA3EC
+CODE, END = 0x02705020, 0x02706000          # Behind the second weapons' models
+OLD, CODE_END = 0x027B9D18, 0x027BA3EC      # An old text function that a later build replaced, for two_weapons.py
 STEPS, STEPS_END = 0x027B1AF4, 0x027B1EE4   # In the place of an old damage function, which Build 141 replaced
 RATES = 0x023D2028                          # How much stronger enemies get, from Build 85
 LEVELS, GROWTH = 0x023D1000, 0x023D3000     # Two more parts of the ARM9 file with their own address
-API = "rates turns protection spell_list refresh targets damage".split()
+SHARE = 0x027B16B0                          # Water's healing for a second ally, with the amounts on the stack
+API = "rates turns protection spell_list refresh targets damage cover critical ailment".split()
+
+
+def expand(arm9, address, code, size):
+    """Another block of the ARM9 file that the game copies to its place when it starts: the code, then `size` zeros"""
+    params, table, blocks = _table(arm9)
+    start, stop = struct.unpack_from("<II", arm9, params)
+    assert len(code) % 4 == 0 and all(address + len(code) + size <= base or base + length + bss <= address for base, length, bss in blocks)
+    end = table + 12 * len(blocks)
+    arm9[end:end] = struct.pack("<3I", address, len(code), size)
+    arm9[table:table] = code
+    struct.pack_into("<II", arm9, params, start + len(code), stop + len(code) + 12)
 
 
 def _build(zig, work, source, rebalanced):
@@ -54,10 +68,10 @@ def apply(source, zig, work, mod, rebalanced):
         assert len(old) == len(new), hex(at)
         mod._patch_buf142(*parts[where], at, old, new, f"{where} rebalance")
 
-    assert len(code) <= CODE_END - CODE, len(code)
-    at = CODE - parts["resident"][1]
-    assert arm9[at:at + 4] == asm("push {r4-r11,lr}", CODE) and arm9[at - 4:at] == struct.pack("<I", 0x0205AC50)
-    arm9[at:at + len(code)] = code
+    code += bytes(-len(code) % 4)
+    assert len(code) <= END - CODE, len(code)
+    at = OLD - parts["resident"][1]
+    assert arm9[at:at + 4] == asm("push {r4-r11,lr}", OLD) and arm9[at - 4:at] == struct.pack("<I", 0x0205AC50)
 
     # Small steps between the game's registers and the code
     small, steps = b"", {}
@@ -70,6 +84,12 @@ def apply(source, zig, work, mod, rebalanced):
         "learned": f"push {{r0-r3,r12,lr}}; blx {to['spell_list']}; mov r4,r0; pop {{r0-r3,r12,pc}}",
         "known": f"push {{r1-r3,r12,lr}}; blx {to['spell_list']}; pop {{r1-r3,r12,pc}}",
         "targets": f"push {{r1-r3,r12,lr}}; mov r1,r6; add r2,sp,#0x128; blx {to['targets']}; and fp,r0,#0xff; pop {{r1-r3,r12,pc}}",
+        "share": f"""push {{r0-r3,r12,lr}}; bl {rebalanced}; cmp r0,#0; beq done; mov r2,#0xAA00; orr r2,r2,#0xAB
+            ldr r0,[sp,#24]; mul r1,r0,r2; lsr r1,r1,#16; str r1,[sp,#24]; ldr r0,[sp,#28]; mul r1,r0,r2; lsr r1,r1,#16; str r1,[sp,#28]
+            done: pop {{r0-r3,r12,lr}}; b {SHARE}""",
+        "cover": f"push {{r1-r3,r12,lr}}; bl 0x02154C68; mov r1,r8; mov r2,r4; ldr r3,[r10,#0x10]; blx {to['cover']}; pop {{r1-r3,r12,pc}}",
+        "critical": f"push {{r1-r3,r12,lr}}; mov r1,r7; mov r2,r10; blx {to['critical']}; mov r5,r0; pop {{r1-r3,r12,pc}}",
+        "ailment": f"push {{r1-r3,r12,lr}}; bl 0x0200C7D4; mov r1,r9; mov r2,r8; blx {to['ailment']}; pop {{r1-r3,r12,pc}}",
     }.items():
         steps[name] = STEPS + len(small)
         small += asm(text, steps[name])
@@ -85,6 +105,12 @@ def apply(source, zig, work, mod, rebalanced):
     patch("fight", 0x0215F66C, "mov r0,r4", f"bl {steps['turns']}")
     patch("resident", 0x027B40F8, "mov r0,#92", f"bl {steps['protection']}")
 
+    # The passives
+    patch("resident", 0x027C82C4, f"bl {SHARE}", f"bl {steps['share']}")
+    patch("action", 0x021EBF4C, "bl 0x02154C68", f"bl {steps['cover']}")
+    patch("fight", 0x02156D84, "mov r5,r0", f"bl {steps['critical']}")
+    patch("fight", 0x02156A7C, "bl 0x0200C7D4", f"bl {steps['ailment']}")
+
     # Spells by level, and working out someone's stats again
     patch("levels", 0x023D1CD0, "ldr r4,[pc,#0x40]", f"bl {steps['learned']}")
     patch("growth", 0x023D38C0, "ldr r0,[pc,#0x34]", f"bl {steps['known']}")
@@ -98,6 +124,7 @@ def apply(source, zig, work, mod, rebalanced):
         ovs[number].data = bytes(data)
         rom.files[ovs[number].fileID] = ovs[number].save(compress=ovs[number].compressed)
     rom.arm9OverlayTable = mod.ndspy.code.saveOverlayTable(ovs)
+    expand(arm9, CODE, code, 0)
     rom.arm9 = bytes(arm9)
     rom.saveToFile(str(source))
-    return to, CODE + len(code), STEPS + len(small)
+    return to, OLD, STEPS + len(small)

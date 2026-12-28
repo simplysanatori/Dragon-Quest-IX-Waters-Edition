@@ -11,10 +11,10 @@ import struct
 import subprocess
 
 import balance_patch as patch
-from battle_popup import _table
 from euro152 import col
 from formats import archive, tagged
 from modifiers import CODE as MENU, LOADER, NAMES, _section
+from rebalance import expand
 
 TABLES = ["actdt_a.gp2", "actdt_b.gp2", "mon_btldata.nat", "mon_moddata.nat", "skilltable.bin", "spelltable.bin",
           "mons_info2.nat", *(f"level{n}.bin" for n in range(1, 13))]
@@ -329,9 +329,9 @@ GATES = {
     0x027B0C20: ("mov r0,r2; bx lr", "push {r4-r11,lr}"),                          # Enemies choosing a target
     0x027B0E7C: ("mvn r0,#0; bx lr", "push {r4-r9,r11,lr}"),                       # Ailments
     0x027B0FA0: ("b 0x02156B38", "push {r4-r6,lr}"),                               # A Sage's spells going berserk
-    0x027B1064: ("bx lr", "push {r4-r7,r11,lr}"),                                  # Defence
+    0x027B1064: ("all", "bx lr", "push {r4-r7,r11,lr}"),                           # Defence
     0x027B1280: ("b 0x02156270", "push {r4-r6,lr}"),                               # Evasion
-    0x027B135C: ("bx lr", "push {r4-r11,lr}"),                                     # Counter
+    0x027B135C: ("all", "bx lr", "push {r4-r11,lr}"),                              # Counter
     0x027B1518: ("b 0x02156F98", "push {r4-r10,lr}"),                              # Dodging
     0x027B16B0: ("mov r0,#0; bx lr", "push {r4-r11,lr}"),                          # Healing for a second ally
     0x027B1900: ("bx lr", "push {r4-r9,r11,lr}"),                                  # One more turn
@@ -414,17 +414,6 @@ def _numbers(data):
               for n in (2, 5, 7, 11)} for name, part in archive(data)[1] if "actdt" in name]
     assert all(one == found[0] for one in found)    # The same in every language
     return found[0]
-
-
-def _expand(arm9, address, code, size):
-    """Another block of the ARM9 file that the game copies to its place when it starts: the code, then `size` zeros"""
-    params, table, blocks = _table(arm9)
-    start, stop = struct.unpack_from("<II", arm9, params)
-    assert len(code) % 4 == 0 and all(address + len(code) + size <= base or base + length + bss <= address for base, length, bss in blocks)
-    end = table + 12 * len(blocks)
-    arm9[end:end] = struct.pack("<3I", address, len(code), size)
-    arm9[table:table] = code
-    struct.pack_into("<II", arm9, params, start + len(code), stop + len(code) + 12)
 
 
 def apply(source, clean, zig, work, mod, language):
@@ -534,8 +523,8 @@ def apply(source, clean, zig, work, mod, language):
             rom.files[number] = _exp(bytes(rom.files[number]), exp, asm)
 
     assert len(code) <= ROOM, len(code)
-    _expand(arm9, CODE, code, 0)
-    _expand(arm9, DATA, b"", ROOM)
+    expand(arm9, CODE, code, 0)
+    expand(arm9, DATA, b"", ROOM)
     rom.arm9 = bytes(arm9)
     rom.saveToFile(str(source))
     return to
