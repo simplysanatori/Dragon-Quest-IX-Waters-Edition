@@ -216,8 +216,8 @@ PART(".tips") static const char tips_en[]=
     SPEED("Battles play") SPEED("You walk")
     "Text appears at normal speed.\0" "Text appears faster.\0" "Text appears all at once.\0"
 #ifdef BUILD153
-    "The original game<1>s stats, spells and enemies.\0" "The original game rebalanced. Four members, one vocation each.\0"
-    "Vocations are rebalanced. Bosses get extra HP and turns based on party size.\0"
+    "The original game<1>s stats, spells and enemies.\0" "Balance fixes by Einlanzer0 (patch 2.2). Four members, one vocation each.\0"
+    "Rebal. with up to six members, second vocations and dual wielding.\0"
     "Enemies get stronger with a party of four or more.\0"
 #else
     "Enemies get stronger with a party of four or more.\0" "Enemies keep their original stats.\0"
@@ -248,8 +248,8 @@ PART(".tips_fr") static const char tips_fr[]=
     SPEED("Les combats se jouent") SPEED("Vous marchez")
     "Le texte d<'e>file normalement.\0" "Le texte d<'e>file plus vite.\0" "Le texte s<1>affiche d<1>un coup.\0"
 #ifdef BUILD153
-    "Comme dans le jeu original.\0" "Jeu original r<'e><'e>quilibr<'e>. Quatre h<'e>ros, une vocation.\0"
-    "Vocations r<'e><'e>quilibr<'e>es, boss selon le groupe.\0"
+    "Comme dans le jeu original.\0" "Patch d<1><'e>quilibrage 2.2 d<1>Einlanzer0. 4 h<'e>ros, une vocation.\0"
+    "<'E>quil. <`a> 6 h<'e>ros, deux vocations, deux armes.\0"
     "Les ennemis sont plus forts d<`e>s quatre h<'e>ros.\0"
 #else
     "Les ennemis sont plus forts d<`e>s quatre h<'e>ros.\0" "Les ennemis gardent leurs stats d<1>origine.\0"

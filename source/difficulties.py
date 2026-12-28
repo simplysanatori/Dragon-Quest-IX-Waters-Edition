@@ -308,18 +308,18 @@ CHOICES = {
 ABOUT = {
     "en": ("Enemies get stronger with a party of four or more.|Enemies keep their original stats.|"
            "Enemies are always as strong as for a party of six.",
-           "The original game<1>s stats, spells and enemies.|The original game rebalanced. Four members, one vocation "
-           "each.|Vocations are rebalanced. Bosses get extra HP and turns based on party size.|"
+           "The original game<1>s stats, spells and enemies.|Balance fixes by Einlanzer0 (patch 2.2). Four members, "
+           "one vocation each.|Rebal. with up to six members, second vocations and dual wielding.|"
            "Enemies get stronger with a party of four or more."),
     "de": ("Gegner ab vier Helden stärker.|Originalwerte der Gegner.|Gegner wie bei sechs Helden.",
-           "Werte, Zauber und Gegner des Originals.|Original mit neuer Balance, vier Helden, eine Berufung.|"
-           "Neue Balance, Bosse je nach Gruppe stärker.|Gegner ab vier Helden stärker."),
+           "Werte, Zauber und Gegner des Originals.|Balance-Patch 2.2 von Einlanzer0. Vier Helden, eine Berufung.|"
+           "Rebal. mit sechs Helden, zwei Berufungen und zwei Waffen.|Gegner ab vier Helden stärker."),
     "it": ("Nemici più forti da 4 eroi.|Statistiche originali dei nemici.|Nemici come con 6 eroi.",
-           "Statistiche, incantesimi e nemici originali.|Originale riequilibrato, 4 eroi, una vocazione.|"
-           "Vocazioni riequilibrate, boss secondo il gruppo.|Nemici più forti da 4 eroi."),
+           "Statistiche, incantesimi e nemici originali.|Correzioni di Einlanzer0 (patch 2.2). 4 eroi, una vocazione.|"
+           "Equil. con 6 eroi, due vocazioni e due armi.|Nemici più forti da 4 eroi."),
     "es": ("Rivales más fuertes desde 4 héroes.|Atributos originales de los rivales.|Rivales como para 6 héroes.",
-           "Atributos, conjuros y rivales originales.|Original reequilibrado, 4 héroes, una vocación.|"
-           "Vocaciones reequilibradas, jefes según el grupo.|Rivales más fuertes desde 4 héroes."),
+           "Atributos, conjuros y rivales originales.|Correcciones de Einlanzer0 (parche 2.2). 4 héroes, una vocación.|"
+           "Equil. con 6 héroes, dos vocaciones y dos armas.|Rivales más fuertes desde 4 héroes."),
 }
 # The first and last string of each text that Build 152 translated in the menu, and where it is
 TRANSLATED = ((("menu", NAMES), "Modifiers", "Fast"),
