@@ -316,7 +316,7 @@ LEAVE = {
 # native/difficulty153.c and the gates go into a part of the extra memory that nothing uses, and what it reads into
 # another one. New blocks of the ARM9 file take them there.
 CODE, DATA, ROOM = 0x02700000, 0x0277F000, 0x1000
-API = "open person changed save load vocation early notice".split()
+API = "open person changed save load vocation early notice stay".split()
 TREES, TREES_SIZE = 0x020EE758, 65              # Each vocation's five trees
 CLEAN_WEAPONS, WEAPONS = 0x020DD1AC, 0x020DD1E8  # Which weapons they can use: a function in the clean game, then a list
 WATERS_SPELLS = 0x027C1000

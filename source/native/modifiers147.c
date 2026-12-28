@@ -493,6 +493,7 @@ MENU USED void page_update(u8 *camp){
     if(done||FN(0x02161b48,void*,u32)(camp,1)){
         W(camp,0x247c)&=~4;
 #ifdef BUILD153
+        if(!done)FN(W(0x2700000,32),void)();
         stats();
 #endif
         FN(0x02156e90,void*)(camp);

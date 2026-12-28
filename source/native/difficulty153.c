@@ -119,6 +119,8 @@ USED const char *notice(void){
     for(u32 i=(FN(0x200fb10,u32)(game())==2)*2+!room();i--;)while(*s++);
     return s;
 }
+/* Closed with B: nobody is sent away without Confirm, so the difficulty stays what it was */
+USED void stay(void){if(others())B(0x27cffc7,0)=everyone;}
 /* The members in the last places go to Patty in Stornway, the way the game itself does it when a multiplayer game
  * starts. What they carry goes in the bag, like when Patty asks them to leave. */
 static void leave(void){
@@ -188,4 +190,4 @@ USED void vocation(u32 p,u32 v){
 }
 
 USED __attribute__((section(".start"))) static const u32 header[]={
-    (u32)open,(u32)person,(u32)changed,(u32)save,(u32)load,(u32)vocation,(u32)early,(u32)notice};
+    (u32)open,(u32)person,(u32)changed,(u32)save,(u32)load,(u32)vocation,(u32)early,(u32)notice,(u32)stay};
