@@ -1,16 +1,18 @@
-/* Two weapons of the same kind, or two shields, Build 153 by @simplysanatori.
+/* Two weapons, or two shields, Build 153 by @simplysanatori.
  *
  * The second weapon goes in the shield's place. With the Rebalanced+ difficulty it hits too, for about half, and its own
- * Attack counts for that hit only. A Thief with 100 points in Acquisitiveness does full damage with it (Dually Deadly).
+ * Attack counts for that hit only. Whoever has learned the skill for 100 points in Acquisitiveness, the Thief's own
+ * tree, does full damage with it (Dually Deadly). Like the game's own skills it then counts for every vocation.
  * Each weapon also does its own thing: a Falcon blade hits twice in either hand, and poison or more damage to dragons
- * only comes with the hits of the weapon that has it. With two swords or knives the second cut is with the left hand,
- * see left_hand.py.
+ * only comes with the hits of the weapon that has it. With a sword or knife in the main hand the second cut is with the
+ * left hand, see left_hand.py.
  *
- * Which kinds and who is close to DQ11, where both weapons are also of the same kind: swords and knives for
- * Thieves, Gladiators and Minstrels, axes for Gladiators, boomerangs for Thieves, wands for Priests and Sages.
- * Here also knives for Luminaries, fans for Minstrels and Luminaries, boomerangs for Rangers and Luminaries, and
- * hammers for Gladiators. It can be either of someone's two vocations, and the other one can be what lets them use
- * the weapon.
+ * The main hand has one of the vocation's own weapons, so one of its three skill trees. The other hand can have:
+ *  - the same kind, for the vocations it suits: swords for Thieves, Gladiators and Minstrels, knives for Thieves, axes
+ *    and hammers for Gladiators, wands for Priests and Sages, fans for Minstrels and Luminaries, and boomerangs for
+ *    Rangers and Luminaries
+ *  - another kind, once they have 100 points in that weapon's skill
+ * Spears, staves and bows take both hands. Someone with two vocations has the weapons of both.
  *
  * Paladins can hold a second shield in the weapon's place, only with the Rebalanced+ difficulty. Both count for
  * Defence and blocking, their shield skills give twice the Block Chance, and without a weapon their normal hits are
@@ -31,6 +33,7 @@ typedef unsigned int u32;
 #define RESIDENT __attribute__((noinline,used,section(".resident")))
 #define OTHER __attribute__((noinline,used,section(".other")))      /* Behind the small steps */
 #define OLD __attribute__((noinline,used,section(".old")))          /* In the place of the old EXP bar */
+#define FAR __attribute__((noinline,used,section(".far")))          /* In the extra memory */
 #define OTHER_DATA __attribute__((section(".other.data")))
 #define SCREEN __attribute__((used,section(".screen")))
 #define STATUS __attribute__((used,section(".status")))    /* The Attributes screen's overlay */
@@ -40,7 +43,7 @@ extern u8 rebalanced[],refresh[],damage[];    /* Of the other parts of Build 153
 /* Hidden from the compiler, which would call these directly and never leave the short form of instructions */
 static inline u32 far(const void *p){__asm__("":"+l"(p));return (u32)p;}
 /* Someone's data: their weapon, the shield's place, and those two items */
-enum {PRIEST=2,THIEF=5,MINSTREL=6,GLADIATOR=7,PALADIN=9,SAGE=10,LUMINARY=11,RANGER=12};
+enum {WARRIOR=1,PRIEST,MAGE,MARTIAL_ARTIST,THIEF,MINSTREL,GLADIATOR,ARMAMENTALIST,PALADIN,SAGE,LUMINARY,RANGER};
 enum {KNIVES=19050,HAMMERS=19150,SWORDS=20000,SHIELDS_START=20992,WEAPON=0x294,SHIELD=0x2b4,ID=0x18};
 /* The Equip screen: which tab, its page, how many pages each tab has, and the 16 places of the list */
 enum {TAB=0x3dbc,PAGE=0x3dbd,PAGES=0x3df4,LIST=0x2e70,SHIELDS=1};
@@ -54,15 +57,21 @@ RESIDENT static u32 on(void){return FN(far(rebalanced),void)();}
 RESIDENT static u32 game(void){return FN(0x200f398,void)();}
 RESIDENT static u32 actor(u32 id){return FN(0x200fe78,u32,u32)(game(),id);}
 RESIDENT static u32 bag(void){return FN(0x2010838,u32)(game())+0x1d4;}
-/* The kinds of weapons, in the order of their numbers: each has its own hundred. `who` are the vocations that can use two
- * of them. `mastered` is what 100 points in that weapon's skill give: with that, everyone can, whatever their vocation.
- * Both are 0 for spears, staves and bows, which take both hands. */
+/* The kinds of weapons, in the order of their numbers: each has its own hundred. `own` are the vocations with a skill
+ * tree for them, `same` the ones that can use two, and `mastered` is what 100 points in that tree give. All are 0 for
+ * spears, staves and bows, which take both hands. */
 enum {KNIFE=11,HAMMER};
-OTHER_DATA static const struct {u16 who;u8 mastered;} pairs[]={{0,0},
-    {1<<THIEF|1<<GLADIATOR|1<<MINSTREL,9},{1<<MINSTREL|1<<LUMINARY,130},{1<<GLADIATOR,185},     /* Sword, fan, axe */
-    {0,97},{1<<PRIEST|1<<SAGE,64},{0,0},{0,0},                                                  /* Whip, wand, spear, staff */
-    {1<<THIEF|1<<RANGER|1<<LUMINARY,251},{0,119},{0,0},                                         /* Boomerang, claws, bow */
-    {1<<THIEF|1<<GLADIATOR|1<<MINSTREL|1<<LUMINARY,31},{1<<GLADIATOR,196}};                     /* Knife, hammer */
+#define V(who) (1<<(who))
+OTHER_DATA static const struct {u16 own,same;u8 mastered;} kinds[]={{0,0,0},
+    {V(WARRIOR)|V(THIEF)|V(MINSTREL)|V(GLADIATOR)|V(ARMAMENTALIST),V(THIEF)|V(MINSTREL)|V(GLADIATOR),9},    /* Sword */
+    {V(MARTIAL_ARTIST)|V(MINSTREL)|V(LUMINARY),V(MINSTREL)|V(LUMINARY),130},                                /* Fan */
+    {V(GLADIATOR)|V(RANGER),V(GLADIATOR),185},                                                              /* Axe */
+    {V(MAGE)|V(MINSTREL)|V(LUMINARY),0,97},                                                                 /* Whip */
+    {V(PRIEST)|V(MAGE)|V(ARMAMENTALIST)|V(PALADIN)|V(SAGE),V(PRIEST)|V(SAGE),64},{0,0,0},{0,0,0},           /* Wand, spear, staff */
+    {V(SAGE)|V(LUMINARY)|V(RANGER),V(LUMINARY)|V(RANGER),251},                                              /* Boomerang */
+    {V(MARTIAL_ARTIST)|V(THIEF),0,119},{0,0,0},                                                             /* Claws, bow */
+    {V(WARRIOR)|V(MAGE)|V(THIEF),V(THIEF),31},                                                              /* Knife */
+    {V(GLADIATOR)|V(PALADIN),V(GLADIATOR),196}};                                                            /* Hammer */
 OTHER static u32 kind(u32 id){
     u32 n=id-SWORDS;
     return id-KNIVES<50?KNIFE:id-HAMMERS<50?HAMMER:n<1000?(n*41>>12)+1:0;
@@ -73,12 +82,13 @@ OLD static u32 look(u32 p,u32 place){
     u32 item=p+(place?SHIELD:WEAPON);
     return p&&weapon(H(item,ID))?W(item,8)>>4&15:place||(p&&shield(H(item,ID)))?SHIELD_ART:0;
 }
-RESIDENT static u32 pair(u32 p){    /* The kind of their main weapon, if they can use two */
-    u32 first=W(p,0x950),second=B(p,0x193)-0xd0;
-    u32 own=(first<13?1<<first:0)|(second<13?1<<second:0),main=kind(H(p,WEAPON+ID)),row=pairs[main].mastered;
-    return pairs[main].who&own||(row&&FN(0x2083b10,u32,u32)(p,row))?main:0;
+RESIDENT static u32 fits(u32 p,u32 other){    /* If they can have that kind in the other hand */
+    u32 first=W(p,0x950),second=B(p,0x193)-0xd0,main=kind(H(p,WEAPON+ID)),row=kinds[other].mastered;
+    u32 who=(first<13?1<<first:0)|(second<13?1<<second:0);
+    if(!(kinds[main].own&who))return 0;
+    return main==other?kinds[main].same&who:row&&FN(0x2083b10,u32,u32)(p,row);
 }
-RESIDENT u32 both(u32 p){u32 main=pair(p);return main&&main==kind(H(p,SHIELD+ID))&&on();}
+RESIDENT u32 both(u32 p){return fits(p,kind(H(p,SHIELD+ID)))&&on();}
 /* A Paladin with a shield: they can hold another one instead of a weapon. */
 OLD static u32 tank(u32 p){
     return p&&(W(p,0x950)==PALADIN||B(p,0x193)==0xd0+PALADIN)&&shield(H(p,SHIELD+ID))&&on();
@@ -100,10 +110,27 @@ RESIDENT u32 twice(u32 p){
     u32 n=(s16)H(p,WEAPON+ID)>0?times(p,0)+(both(p)?times(p,1):0):0;
     return n>1?n:0;
 }
-/* The game goes through all targets again for each of those. The main weapon goes first. */
+/* The game goes through all targets again for each of those, and the main weapon goes first. But a sword behind a
+ * boomerang or whip only hits the first target. */
+enum {REACH=3,ATTACK=1};    /* A group or all of them */
+FAR static u32 narrow(u32 p,u32 a){
+    return (W(a,4)&4095)==ATTACK&&W(lent==p?(u32)kept:p+POWERS,0)&REACH&&!(W(p+OTHERS,0)&REACH);
+}
 RESIDENT static u32 later(u32 p,u32 index,u32 hits,u32 a){
-    u32 n=times(p,0);
-    return a&&W(a,16)>>20&1&&both(p)&&index*(n+times(p,1))>=hits*n;
+    u32 n=times(p,0),m=times(p,1);
+    return a&&W(a,16)>>20&1&&both(p)&&(narrow(p,a)?index+m>=hits:index*(n+m)>=hits*n);
+}
+__attribute__((used,section(".far.data"))) u32 first=0,rest=0;
+FAR u32 reach(u32 p,u32 a,u32 targets){    /* When the game makes its list of targets, */
+    first=both(p)&&narrow(p,a)?targets*times(p,0):0,rest=times(p,1);
+    return twice(p);
+}
+FAR u32 shorter(u32 all,s16 *list){    /* and when it's done */
+    u32 n=first;
+    if(!n)return all;
+    first=0;
+    list[n+rest-1]=list[0];    /* For a Falcon blade */
+    return n+rest;
 }
 RESIDENT void back(void){
     if(lent)for(u32 i=0;i<LENGTH;i++)W(lent+POWERS,4*i)=kept[i];
@@ -147,7 +174,10 @@ RESIDENT void model(u32 memory,u32 p){
 /* A boomerang does less to each next target. The game counts on for the second one, which starts over here. */
 RESIDENT u32 order(u32 index,u32 hits,u32 a,u32 id){
     u32 who=W(a,16)>>20&1&&member(id)?actor(id):0,p=who?W(who,0x150):0;
-    if(p&&both(p))for(hits=divide(hits,twice(p));hits&&index>=hits;)index-=hits;
+    if(!p||!both(p))return index;
+    u32 one=narrow(p,a);
+    if(one&&later(p,index,hits,a))return 0;
+    for(hits=one?divide(hits-times(p,1),times(p,0)):divide(hits,twice(p));hits&&index>=hits;)index-=hits;
     return index;
 }
 
@@ -169,7 +199,7 @@ OLD void second(u32 ctx,u32 f,u32 a,u32 hits,u32 index){
     if(!later(p,index,hits,a))return;
     u32 attack=H(p,0x70),own=attack-(W(W(p,WEAPON),8)&1023)+(W(W(p,SHIELD),8)&1023);
     if(own>attack)own=attack;    /* Never more than half of the main hand's, or all of it with Dually Deadly */
-    n=divide(n*own,(W(p,0x950)==THIEF||B(p,0x193)==0xd0+THIEF)&&FN(0x2083b10,u32,u32)(p,DEADLY)?attack+!attack:2*attack+!attack);
+    n=divide(n*own,FN(0x2083b10,u32,u32)(p,DEADLY)?attack+!attack:2*attack+!attack);
     W(f,0x54)=n?n:1;
 }
 
@@ -267,7 +297,7 @@ SCREEN u32 grid(u32 s){
     u32 who=shown(),p=who?W(who,0x150):0,items=bag(),tab=B(s,TAB);
     if(tab>SHIELDS||B(0x27c6d02,0))return 0;    /* Another tab, or Transmog */
     if(on())W(s,TO_DO)|=PICTURES,B(s,NEXT)=0;    /* More than one item can go back in the bag at once */
-    u32 main=p?pair(p):0,mix=tab?main&&on():tank(p),total=0;
+    u32 mix=tab?p&&on():tank(p),total=0;
     for(u32 write=0;write<2;write++){
         u32 n=0,from=(u32)B(s,PAGE)*16;
         if(write){
@@ -281,7 +311,7 @@ SCREEN u32 grid(u32 s){
             const u16 *ids=(u16*)FN(0x207c608,u32,u32)(items,tab^more);
             const s8 *counts=(s8*)FN(0x207c61c,u32,u32)(items,tab^more);
             for(u32 i=0,size=FN(0x207c630,u32,u32)(items,tab^more);i<size;i++){
-                if(counts[i]<=0||(more&&tab&&kind(ids[i])!=main))continue;
+                if(counts[i]<=0||(more&&tab&&!fits(p,kind(ids[i]))))continue;
                 if(write&&n-from<16){
                     u32 to=s+LIST+28*(n-from);
                     H(to,0)=ids[i],B(to,2)=counts[i];

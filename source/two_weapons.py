@@ -1,4 +1,4 @@
-"""Build 153: two weapons of the same kind or two shields, see native/two_weapons153.c. This puts that code in the rest of
+"""Build 153: two weapons or two shields, see native/two_weapons153.c. This puts that code in the rest of
 the two places that rebalance.py uses, in the place of an old EXP bar, and behind the Equip and Attributes screens'
 own code, and connects it to the game."""
 import os
@@ -69,7 +69,7 @@ def _art():
                     for picture in pictures for line in picture)
 
 
-def _build(zig, work, source, names, start, at, screen, status):
+def _build(zig, work, source, names, start, at, screen, status, extra):
     folder = work / "b153"
     folder.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ)
@@ -83,19 +83,20 @@ def _build(zig, work, source, names, start, at, screen, status):
         "-ffreestanding", "-fno-stack-protector", "-fno-unwind-tables", "-fno-asynchronous-unwind-tables",
         "-fno-jump-tables", "-Wall", "-Wextra", "-Werror", "-c", source, "-o", folder / "two.o")
     values = "".join(f"{name} = {value:#x};\n" for name, value in names.items())
-    api = "twice second model tidy grid equip mixed tabs names strength compared worn price order hand back both".split()
+    api = "twice second model tidy grid equip mixed tabs names strength compared worn price order hand back both reach shorter".split()
     (folder / "two.ld").write_text(f"""{values}SECTIONS {{
   . = {screen:#x}; .screen : {{ {' '.join(f'LONG({name})' for name in api)} *(.screen .screen.data) *(.text .text.*) *(.rodata .rodata.*) . = ALIGN(4); }}
   . = {at:#x}; .other : {{ *(.other) *(.other.data) . = ALIGN(4); }}
   . = {OLD:#x}; .old : {{ *(.old) . = ALIGN(4); }}
   . = {status:#x}; .status : {{ *(.status .status.*) . = ALIGN(4); }}
+  . = {extra:#x}; .far : {{ *(.far .far.data) . = ALIGN(4); }}
   . = {start:#x}; .resident : {{ *(.resident .resident.data) . = ALIGN(4); }}
   /DISCARD/ : {{ *(.ARM.*) *(.comment) *(.note*) *(.eh_frame*) }}
 }}
 """, encoding="utf-8")
     run("ld.lld", "-T", folder / "two.ld", folder / "two.o", "-o", folder / "two.elf")
     parts = []
-    for name in ("resident", "other", "old", "screen", "status"):
+    for name in ("resident", "other", "old", "screen", "status", "far"):
         run("objcopy", "-O", "binary", f"--only-section=.{name}", folder / "two.elf", folder / f"{name}.bin")
         parts.append((folder / f"{name}.bin").read_bytes())
     return *parts, dict(zip(api, struct.unpack_from(f"<{len(api)}I", parts[3])))
@@ -115,8 +116,12 @@ def apply(source, zig, work, mod, rebalanced, other, start, at):
              "art": ovs[SCREEN].ramAddress + len(screen), "status_art": ovs[STATUS].ramAddress + len(status)}
     screen += _art()
     status += _art()
-    code, small, old, more, last, to = _build(zig, work, mod.NATIVE / "two_weapons153.c", names, start, at,
-                                               ovs[SCREEN].ramAddress + len(screen), ovs[STATUS].ramAddress + len(status))
+    # The movement of someone's attack is loaded each time. With two weapons, the one for two cuts is ours.
+    movement, size, spot, sign = left_hand.archive(rom, mod.ndspy)
+    code, small, old, more, last, far, to = _build(
+        zig, work, mod.NATIVE / "two_weapons153.c", names, start, at,
+        ovs[SCREEN].ramAddress + len(screen), ovs[STATUS].ramAddress + len(status), MOVEMENT + len(movement))
+    movement += far
     to = {name: address & ~1 for name, address in to.items()}
     screen += more
     status += last
@@ -176,15 +181,19 @@ def apply(source, zig, work, mod, rebalanced, other, start, at):
     small += asm("ldr r10,[r8,r9,lsl #2]; cmp r9,#9; bxne lr; ldrh r0,[sp,#0x1c]; cmp r0,#0xc600; ldreq r10,[r8,#0x20]; bxeq lr; "
                  f"ldr r0,[pc,#16]; ldr r0,[r0]; ldr r1,[pc,#12]; cmp r0,r1; ldreq r10,[r8,#0x20]; bx lr; .word 0x021555C0; .word {hook:#x}",
                  steps["room"])
-    # The movement of someone's attack is loaded each time. With two weapons, the one for two cuts is ours.
-    movement, size, place, word = left_hand.archive(rom, mod.ndspy)
     steps["cuts"] = MOVEMENT + len(movement)
-    movement += asm(f"push {{r0-r3,r12,lr}}; ldr r2,[r1,#4]; ldr r2,[r2,#{place}]; ldr r3,[pc,#56]; cmp r2,r3; bne other; "
+    movement += asm(f"push {{r0-r3,r12,lr}}; ldr r2,[r1,#4]; ldr r2,[r2,#{spot}]; ldr r3,[pc,#56]; cmp r2,r3; bne other; "
                     f"ldr r0,[r0,#0x150]; cmp r0,#0; beq other; blx {to['both']}; cmp r0,#0; beq other; ldr r1,[sp,#4]; "
                     f"ldr r2,[pc,#20]; str r2,[r1,#4]; ldr r2,[pc,#16]; str r2,[r1,#8]; other: pop {{r0-r3,r12,lr}}; b 0x02036814; "
-                    f".word {int.from_bytes(word, 'little')}; .word {MOVEMENT}; .word {size}", steps["cuts"])
-    assert MOVEMENT + len(movement) <= HEAP_END
-    room = [start + len(code) - CODE_END, at + len(small) - STEPS_END, OLD + len(old) - OLD_END]
+                    f".word {int.from_bytes(sign, 'little')}; .word {MOVEMENT}; .word {size}", steps["cuts"])
+    for name, text in {
+        "reach": f"push {{r3,lr}}; mov r1,r6; mov r2,r4; blx {to['reach']}; pop {{r3,pc}}",
+        "shorter": f"push {{r3,lr}}; mov r0,r6; mov r1,r5; blx {to['shorter']}; pop {{r3,pc}}",
+    }.items():
+        steps[name] = MOVEMENT + len(movement)
+        movement += asm(text, steps[name])
+    room = [start + len(code) - CODE_END, at + len(small) - STEPS_END, OLD + len(old) - OLD_END,
+            MOVEMENT + len(movement) - HEAP_END]
     assert max(room) <= 0, room
     arm9[start - resident:start - resident + len(code)] = code
     arm9[at - resident:at - resident + len(small)] = small
@@ -217,6 +226,9 @@ def apply(source, zig, work, mod, rebalanced, other, start, at):
     patch("action", 0x021EBC90, "beq 0x021ebca4", "mov r0,r0")
     # A Falcon blade in each hand makes four hits
     patch("action", 0x021E8EA8, "movne r0,#1; strbne r0,[r8,#0x7a]; lslne r9,r9,#1", "mulne r9,r0,r9; movne r0,#1; strbne r0,[r8,#0x7a]")
+    # Which targets the second weapon hits
+    patch("action", 0x021E8EA0, "bl 0x020850e0", f"bl {steps['reach']}")
+    patch("action", 0x021E8F90, "mov r0,r6", f"bl {steps['shorter']}")
     patch("action", 0x021EBE88, "ldr r0,[sp,#0x84]", f"bl {steps['hand']}")
     patch("action", 0x021ED110, "cmp r8,#3", f"bl {steps['back']}")
     patch("action", 0x021EC6EC, "bl 0x02074958", f"bl {steps['order']}")
