@@ -29,6 +29,7 @@ extern u8 opened[];         /* The game's own way to open a file */
 extern const char texts[];  /* For the menu, see difficulties.py */
 /* Whose tables are in memory, whose stats everyone has, and if both have to be looked at again */
 static u8 applied,everyone,stale,again;
+static u32 joined;          /* Who was just read from a save or from Patty's list */
 
 static inline u32 far(const void *p){__asm__("":"+l"(p));return (u32)p;}
 static u32 game(void){return FN(0x200f398,void)();}
@@ -87,6 +88,17 @@ static void learn(u32 p,const u8 *list,u32 all){
         if(s[2]<=level&&(*s==first||*s==second||(all&&(level>1||H(p,BEEN)>>*s&1))))B(p,SPELLS+(s[1]>>3))|=1<<(s[1]&7);
     }
 }
+/* What their vocations can't use any more goes in the bag. two_weapons153.c looks after a second weapon or shield. */
+static void drop(u32 id,u32 p){
+    static const u8 slots[8]={8,9,0,1,7,5,6,10};    /* Weapon, shield and the rest, in the game's order */
+    if(!online())for(u32 i=0;i<8;i++){
+        u32 at=p+0x194+32*slots[i],item=H(at,0x18),kind=B(at,8)&15;
+        if((i<2?kind==i:kind>1)&&FN(0x20dd4d4,u32,u32)(id,at)&3){
+            FN(0x2083748,u32,u32)(p,i);
+            FN(0x207c388,u32,u32,u32,u32)(FN(0x2010838,u32)(game())+0x1d4,item,1,i);
+        }
+    }
+}
 /* Someone's stats are worked out again: a second vocation that Rebalanced hides, and the spells they know. Like in the
  * original game, spells stay with their vocation. Only Water's lets someone keep them. */
 USED void person(u32 p){
@@ -95,6 +107,8 @@ USED void person(u32 p){
         if(job(v-(mode==REBALANCED?VISIBLE:HIDDEN)))B(p,SECOND)=v=v^VISIBLE^HIDDEN;
         if(v-VISIBLE==W(p,FIRST))B(p,SECOND)=0;
         settle();
+        u32 who=p==joined?actor(H(p,ID)):0;    /* The difficulty may have changed while they were at Patty's */
+        if(who&&W(who,0x150)==p&&(short)H(p,WEAPON+0x18)>0){joined=0;drop(H(p,ID),p);}
         if(applied&&(mode||again)){
             for(u32 i=0;i<9;i++)B(p,SPELLS+i)&=~memory.taught[i];
             learn(p,memory.spells,0);
@@ -153,12 +167,8 @@ USED void changed(void){
     for(u32 i=0;i<6;i++){
         u32 id=i<4?i:229+i,who=actor(id),p=who?W(who,0x150):0;
         if(!p)continue;
-        u32 item=H(p,WEAPON+0x18);
-        if(!online()&&FN(0x20dd4d4,u32,u32)(id,p+WEAPON)&1&&!(B(p,WEAPON+8)&15)){    /* A weapon that's not for them any more */
-            FN(0x2083748,u32,u32)(p,0);
-            FN(0x207c388,u32,u32,u32,u32)(FN(0x2010838,u32)(game())+0x1d4,item,1,0);
-        }
         FN(0x2082fd4,u32,u32)(p,0);    /* From the table of their vocation */
+        drop(id,p);                    /* Only now a second vocation is hidden or back */
         for(u32 n=0;n<4;n+=2)if(H(p,0x1c+n)>H(p,0x6c+n))H(p,0x1c+n)=H(p,0x6c+n);
     }
     again=stale=0;
@@ -178,6 +188,7 @@ USED void save(u32 p,u32 out){
 }
 USED void load(u32 p,u32 in){
     if(!p)return;
+    joined=p;
     u32 v=H(in,0x56),hidden=job(v-SAVED_HIDDEN);
     v-=hidden?SAVED_HIDDEN:SAVED;
     B(p,SECOND)=job(v)&&job(W(p,FIRST))&&v!=W(p,FIRST)?v+(hidden?HIDDEN:VISIBLE):0;

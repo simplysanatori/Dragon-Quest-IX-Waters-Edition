@@ -25,8 +25,8 @@ TEXT = {
          ["This is how fast text appears when people talk to you."] * 3),
         ("Difficulty", "Difficulty", ("Original", "Rebal.", "Rebal.+", "Water"),
          ["The original game<1>s levels, skills, spells and enemies, with any party size.",
-          "The DQ9 Balance Update Patch 2.2 by Einlanzer0, with a few corrections. It only fixes balance issues "
-          "in the original game, for up to four members with one vocation each.",
+          "The DQ9 Balance Update Patch by Einlanzer0 (2.2), with a few errors in the patch corrected. It only fixes "
+          "balance issues in the original game, for up to four members with one vocation each.",
           "The Balance Update Patch with up to six members, second vocations and dual wielding. Bosses get extra "
           "HP and turns based on party size, and various vocations are changed to keep them in line.",
           "Water<1>s own levels, skill trees and passives, with ten new spells. Enemies get stronger with four or more "
@@ -42,7 +42,7 @@ TEXT = {
          ["Le texte s<1>affiche <`a> cette vitesse quand on vous parle."] * 3),
         ("Difficult<'e>", "Difficult<'e>", ("Origine", "<'E>quil.", "<'E>quil.+", "Water"),
          ["Les niveaux, comp<'e>tences, sorts et ennemis du jeu original, quelle que soit la taille du groupe.",
-          "Le DQ9 Balance Update Patch 2.2 d<1>Einlanzer0, avec quelques corrections. Il corrige seulement "
+          "Le DQ9 Balance Update Patch d<1>Einlanzer0 (2.2), sans quelques erreurs du patch. Il corrige seulement "
           "l<1><'e>quilibre du jeu original, pour quatre h<'e>ros au plus avec une seule vocation.",
           "Le Balance Update Patch avec six h<'e>ros au plus, une seconde vocation et deux armes <`a> la fois. Les "
           "boss ont plus de PV et de tours selon le groupe, et diverses vocations sont ajust<'e>es pour rester "
@@ -59,8 +59,8 @@ TEXT = {
          ["So schnell erscheint Text, wenn jemand mit dir spricht."] * 3),
         ("Schwere", "Schwere", ("Original", "Rebal.", "Rebal.+", "Water"),
          ["Stufen, Fähigkeiten, Zauber und Gegner des Originals, mit jeder Gruppengröße.",
-          "Der DQ9 Balance Update Patch 2.2 von Einlanzer0, mit einigen Korrekturen. Er verbessert nur die Balance "
-          "des Originals, für höchstens vier Helden mit einer Berufung.",
+          "Der DQ9 Balance Update Patch von Einlanzer0 (2.2), ohne einige Fehler des Patches. Er verbessert nur die "
+          "Balance des Originals, für höchstens vier Helden mit einer Berufung.",
           "Der Balance Update Patch mit bis zu sechs Helden, zweiter Berufung und zwei Waffen zugleich. Bosse haben "
           "je nach Gruppe mehr LP und Züge, und manche Berufungen sind angepasst, damit sie ausgewogen bleiben.",
           "Stufen, Fähigkeiten und Passive von Water, mit zehn neuen Zaubern. Gegner werden ab vier Helden "
@@ -75,8 +75,8 @@ TEXT = {
          ["Il testo appare a questa velocità quando qualcuno ti parla."] * 3),
         ("Difficoltà", "Difficoltà", ("Base", "Equil.", "Equil.+", "Water"),
          ["Livelli, abilità, incantesimi e nemici originali, con qualsiasi gruppo.",
-          "Il DQ9 Balance Update Patch 2.2 di Einlanzer0, con qualche correzione. Corregge solo l<1>equilibrio del "
-          "gioco originale, per un massimo di quattro eroi con una sola vocazione.",
+          "Il DQ9 Balance Update Patch di Einlanzer0 (2.2), senza alcuni errori della patch. Corregge solo "
+          "l<1>equilibrio del gioco originale, per un massimo di quattro eroi con una sola vocazione.",
           "Il Balance Update Patch con un massimo di sei eroi, una seconda vocazione e due armi insieme. I boss hanno "
           "più PV e turni secondo il gruppo, e varie vocazioni sono ritoccate per restare equilibrate.",
           "Livelli, abilità e passive di Water, con dieci nuovi incantesimi. I nemici sono più forti da quattro "
@@ -91,8 +91,8 @@ TEXT = {
          ["El texto aparece a esta velocidad cuando alguien te habla."] * 3),
         ("Dificultad", "Dificultad", ("Original", "Equil.", "Equil.+", "Water"),
          ["Los niveles, habilidades, conjuros y rivales originales, con cualquier grupo.",
-          "El DQ9 Balance Update Patch 2.2 de Einlanzer0, con algunas correcciones. Solo corrige el equilibrio del "
-          "juego original, para un máximo de cuatro héroes con una sola vocación.",
+          "El DQ9 Balance Update Patch de Einlanzer0 (2.2), sin algunos errores del parche. Solo corrige el "
+          "equilibrio del juego original, para un máximo de cuatro héroes con una sola vocación.",
           "El Balance Update Patch con hasta seis héroes, una segunda vocación y dos armas a la vez. Los jefes tienen "
           "más PV y turnos según el grupo, y varias vocaciones cambian para mantener el equilibrio.",
           "Niveles, habilidades y pasivas de Water, con diez conjuros nuevos. Los rivales son más fuertes desde "

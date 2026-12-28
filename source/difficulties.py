@@ -551,6 +551,9 @@ def apply(source, clean, zig, work, mod, language):
     here = step("push {r1,lr}; mov r1,#0x27C0000; orr r1,r1,#0xFF00; ldrb r1,[r1,#0xC7]; cmp r1,#5; pop {r1,lr}; "
                 f"moveq r0,#10; bxeq lr; push {{r4-r7,r11,lr}}; b {ALLTRADES + 4}")
     patch_in("resident", ALLTRADES, "push {r4-r7,r11,lr}", f"b {here}")
+    # Patty's list keeps the second vocation too: it's in two bytes that the original game doesn't use and didn't copy
+    patch_in("main", 0x02086900, "ldrh r0,[r12,#0x54]; mov r4,#9; strh r0,[lr,#0x54]",
+             "ldr r0,[r12,#0x54]; mov r4,#9; str r0,[lr,#0x54]")
     patch_in("main", 0x020D8BA4, old, asm("ldr pc,[pc,#-4]", 0) + struct.pack("<I", to["open"]))
 
     # The six cards on the field open and close with the four of the original game. With 233 or 234 in one of the
