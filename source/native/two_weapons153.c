@@ -1,9 +1,11 @@
-/* Two swords, two knives or two fans, or two shields, Build 153 by @simplysanatori.
+/* Two weapons of the same kind, or two shields, Build 153 by @simplysanatori.
  *
  * The second weapon goes in the shield's place. With the Rebalanced difficulty it hits too, for about half, and its own Attack counts for that hit only.
  *
- * Who can: Thieves and Gladiators with swords and knives, Minstrels and Luminaries with fans and knives. It
- * can be either of someone's two vocations, and the other one can be what lets them use the weapon.
+ * Which kinds and who is close to DQ11, where both weapons are also of the same kind: swords and knives for
+ * Thieves, Gladiators and Minstrels, axes for Gladiators, boomerangs for Thieves, wands for Priests and Sages.
+ * Here also knives for Luminaries, fans for Minstrels and Luminaries, and boomerangs for Rangers. It can be
+ * either of someone's two vocations, and the other one can be what lets them use the weapon.
  *
  * Paladins can hold a second shield in the weapon's place, only with the Rebalanced difficulty. Both count for
  * Defence and blocking, and without a weapon their normal hits are weak. Their Blockenspiel uses Defence instead
@@ -32,15 +34,13 @@ extern u8 rebalanced[],refresh[],damage[];    /* Of the other parts of Build 153
 /* Hidden from the compiler, which would call these directly and never leave the short form of instructions */
 static inline u32 far(const void *p){__asm__("":"+l"(p));return (u32)p;}
 /* Someone's data: their weapon, the shield's place, and those two items */
-enum {THIEF=5,MINSTREL=6,GLADIATOR=7,PALADIN=9,LUMINARY=11};
-enum {KNIVES=19050,SWORDS=20000,FANS=20100,SHIELDS_START=20992,WEAPON=0x294,SHIELD=0x2b4,ID=0x18};
+enum {PRIEST=2,THIEF=5,MINSTREL=6,GLADIATOR=7,PALADIN=9,SAGE=10,LUMINARY=11,RANGER=12};
+enum {KNIVES=19050,SWORDS=20000,SHIELDS_START=20992,WEAPON=0x294,SHIELD=0x2b4,ID=0x18};
 /* The Equip screen: which tab, its page, how many pages each tab has, and the 16 places of the list */
 enum {TAB=0x3dbc,PAGE=0x3dbd,PAGES=0x3df4,LIST=0x2e70,SHIELDS=1};
 /* What it still has to draw, and the next picture of the list when that's one of those things */
 enum {TO_DO=0x3dcc,PICTURES=0x40,NEXT=0x3daa};
 
-#define ACTORS (1<<MINSTREL|1<<LUMINARY)
-#define FIGHTERS (1<<THIEF|1<<GLADIATOR)
 #define weapon(id) ((u32)(id)-KNIVES<SHIELDS_START-KNIVES)
 #define shield(id) ((s16)(id)>=SHIELDS_START)
 #define member(id) ((id)<4||(id)-233<2)
@@ -48,9 +48,14 @@ RESIDENT static u32 on(void){return FN(far(rebalanced),void)();}
 RESIDENT static u32 game(void){return FN(0x200f398,void)();}
 RESIDENT static u32 actor(u32 id){return FN(0x200fe78,u32,u32)(game(),id);}
 RESIDENT static u32 bag(void){return FN(0x2010838,u32)(game())+0x1d4;}
-/* What a weapon is here, as the vocations that can use two of them, and 0 for all others */
-RESIDENT static u32 kind(u32 id){
-    return id-KNIVES<22?FIGHTERS|ACTORS:id-SWORDS<30?FIGHTERS:id-FANS<25?ACTORS:0;
+/* What a weapon is here, as the vocations that can use two of them, and 0 for the other kinds. No two kinds are for
+ * the same vocations, so this also tells if two weapons are of the same kind. Each has its own hundred numbers. */
+OTHER static u32 kind(u32 id){
+    __attribute__((section(".other.data"))) static const u16 who[8]={
+        1<<THIEF|1<<GLADIATOR|1<<MINSTREL,1<<MINSTREL|1<<LUMINARY,1<<GLADIATOR,0,    /* Sword, fan, axe, whip */
+        1<<PRIEST|1<<SAGE,0,0,1<<THIEF|1<<RANGER};                                   /* Wand, spear, staff, boomerang */
+    u32 n=id-SWORDS;
+    return id-KNIVES<50?1<<THIEF|1<<GLADIATOR|1<<MINSTREL|1<<LUMINARY:n<800?who[n*41>>12]:0;
 }
 /* The number of the picture for their main weapon or the shield's place: 0 for a sword, 12 for a shield */
 enum {SHIELD_ART=12};
@@ -63,7 +68,7 @@ RESIDENT static u32 pair(u32 p){    /* The kind of their main weapon, if they ca
     u32 own=(first<13?1<<first:0)|(second<13?1<<second:0),main=kind(H(p,WEAPON+ID));
     return main&own?main:0;
 }
-RESIDENT static u32 both(u32 p){u32 main=pair(p);return main&&main==kind(H(p,SHIELD+ID));}
+RESIDENT static u32 both(u32 p){u32 main=pair(p);return main&&main==kind(H(p,SHIELD+ID))&&on();}
 /* A Paladin with a shield: they can hold another one instead of a weapon. */
 OLD static u32 tank(u32 p){
     return p&&(W(p,0x950)==PALADIN||B(p,0x193)==0xd0+PALADIN)&&shield(H(p,SHIELD+ID))&&on();
@@ -75,7 +80,18 @@ static inline u32 divide(u32 a,u32 b){
 }
 
 /* Who attacks twice: the game only had the Falcon blade here. */
-OTHER u32 twice(u32 p){return (s16)H(p,WEAPON+ID)>0&&(W(p,0x2f4)&4||(both(p)&&on()));}
+OTHER u32 twice(u32 p){return (s16)H(p,WEAPON+ID)>0&&(W(p,0x2f4)&4||both(p));}
+
+/* What something costs them, in all menus and when it's paid: Sages pay a third less. The game's own skill for that
+ * takes a quarter off. 255 stands for all their MP. */
+enum {CHEAPER=0x106,ALL_MP=255};
+OTHER u32 price(u32 who,u32 mp){
+    u32 p=who&&mp?FN(0x2053c7c,u32)(who):0,all=mp==ALL_MP;
+    if(!who)return 0;
+    if(!p)return mp;
+    if(FN(0x2083b10,u32,u32)(p,CHEAPER))mp=(3*mp+3)>>2;
+    return !all&&(W(p,0x950)==SAGE||B(p,0x193)==0xd0+SAGE)&&on()?divide(2*mp+2,3):mp;
+}
 
 /* On the field and in battle a shield's model gets half the memory of a weapon's, so the second weapon's model
  * goes here instead, one place for each of the six. `made` starts at 0 whenever the game starts. */
@@ -91,6 +107,12 @@ RESIDENT void model(u32 memory,u32 p){
         else FN(0x2032500,u32,u32,u32)(memory,at,MODEL),made|=1<<n;
     }
     FN(0x2032698,u32)(memory);
+}
+
+/* A boomerang does less to each next target. The game counts on for the second one, which starts over here. */
+OTHER u32 order(u32 index,u32 hits,u32 a,u32 id){
+    u32 who=index*2>=hits&&W(a,16)>>20&1&&member(id)?actor(id):0,p=who?W(who,0x150):0;
+    return p&&both(p)?index-hits/2:index;
 }
 
 /* What a hit is worked out from: the Attack of who does it, or a Paladin's Defence for Blockenspiel */
@@ -109,7 +131,7 @@ OLD void second(u32 ctx,u32 f,u32 a,u32 hits,u32 index){
     u32 who=actor(id),target=actor(H(f,0xd0)),p=who?W(who,0x150):0;
     if(!p||!target||(W(target,0x144)&&H(W(target,0x144),10)&4096))return;    /* Metal monsters */
     if(bash(a,p)){W(f,0x54)=n*(shield(H(p,WEAPON+ID))?4:3)/2;return;}    /* The game made it half a hit */
-    if(hits<2||index*2<hits||!(W(a,16)>>20&1)||!both(p)||W(p,0x2f4)&4||!on())return;
+    if(hits<2||index*2<hits||!(W(a,16)>>20&1)||!both(p)||W(p,0x2f4)&4)return;
     u32 attack=H(p,0x70),own=attack-(W(W(p,WEAPON),8)&1023)+(W(W(p,SHIELD),8)&1023);
     if(own>attack)own=attack;    /* Never more than half of the main hand's */
     n=divide(n*own,2*attack+!attack);

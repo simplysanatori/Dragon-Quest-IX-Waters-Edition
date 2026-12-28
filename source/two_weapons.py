@@ -1,4 +1,4 @@
-"""Build 153: two swords, knives, fans or shields, see native/two_weapons153.c. This puts that code in the rest of
+"""Build 153: two weapons of the same kind or two shields, see native/two_weapons153.c. This puts that code in the rest of
 the two places that rebalance.py uses, in the place of an old EXP bar, and behind the Equip and Attributes screens'
 own code, and connects it to the game."""
 import os
@@ -81,10 +81,10 @@ def _build(zig, work, source, names, start, at, screen, status):
         "-ffreestanding", "-fno-stack-protector", "-fno-unwind-tables", "-fno-asynchronous-unwind-tables",
         "-fno-jump-tables", "-Wall", "-Wextra", "-Werror", "-c", source, "-o", folder / "two.o")
     values = "".join(f"{name} = {value:#x};\n" for name, value in names.items())
-    api = "twice second model tidy grid equip mixed tabs names strength compared worn".split()
+    api = "twice second model tidy grid equip mixed tabs names strength compared worn price order".split()
     (folder / "two.ld").write_text(f"""{values}SECTIONS {{
   . = {screen:#x}; .screen : {{ {' '.join(f'LONG({name})' for name in api)} *(.screen .screen.data) *(.text .text.*) *(.rodata .rodata.*) . = ALIGN(4); }}
-  . = {at:#x}; .other : {{ *(.other) . = ALIGN(4); }}
+  . = {at:#x}; .other : {{ *(.other) *(.other.data) . = ALIGN(4); }}
   . = {OLD:#x}; .old : {{ *(.old) . = ALIGN(4); }}
   . = {status:#x}; .status : {{ *(.status .status.*) . = ALIGN(4); }}
   . = {start:#x}; .resident : {{ *(.resident .resident.data) . = ALIGN(4); }}
@@ -131,6 +131,7 @@ def apply(source, zig, work, mod, rebalanced, other, start, at):
         "attack": "ldr r2,[r2,#8]; cmp r1,#9; ldrbeq r12,[r3,#8]; tsteq r12,#15; biceq r2,r2,#0xff; biceq r2,r2,#0x300; cmp lr,#0; bx lr",
         "preview": "ldr r1,[r1,#8]; cmp r0,#9; ldrbeq r12,[r2,#8]; tsteq r12,#15; biceq r1,r1,#0xff; biceq r1,r1,#0x300; cmp lr,#0; bx lr",
         "second": f"push {{r7,lr}}; blx {to['second']}; pop {{r7,pc}}",
+        "order": f"push {{r3,lr}}; mov r1,r11; mov r2,r6; ldrsh r3,[sp,#0xda]; blx {to['order']}; bl 0x02074958; pop {{r3,pc}}",
         "model": f"cmp r9,#9; bne 0x02032698; ldr r1,[sp,#0x14]; push {{r3,lr}}; blx {to['model']}; pop {{r3,pc}}",
     }.items():
         steps[name] = at + len(small)
@@ -189,6 +190,7 @@ def apply(source, zig, work, mod, rebalanced, other, start, at):
 
     patch("main", 0x020850E0, "add r1,r0,#0x200; ldrsh r1,[r1,#0xac]", asm("ldr pc,[pc,#-4]", 0) + struct.pack("<I", to["twice"] | 1))
     patch("main", 0x020DD728, "push {r3-r5,lr}; mov r5,r0", asm("ldr pc,[pc,#-4]", 0) + struct.pack("<I", to["worn"] | 1))
+    patch("main", 0x020DD2A0, "push {r4,lr}; mov r4,r1", asm("ldr pc,[pc,#-4]", 0) + struct.pack("<I", to["price"] | 1))
     patch("main", 0x0207C3A8, "mov r2,r4", f"bl {steps['add']}")
     patch("main", 0x0207C4B0, "mov r2,r6", f"bl {steps['remove']}")
     patch("main", 0x0207C7C0, "mvn r3,#0", f"bl {steps['count']}")
@@ -197,6 +199,7 @@ def apply(source, zig, work, mod, rebalanced, other, start, at):
     patch("main", 0x0208491C, "ldrne r1,[r1,#8]", f"blne {steps['preview']}")
     patch("main", 0x02084058, "lsr r0,r0,#0x1c", f"bl {steps['compare']}")
     patch("action", 0x021E80AC, "ldrh r0,[r0,#8]", f"bl {steps['strength']}")
+    patch("action", 0x021EC6EC, "bl 0x02074958", f"bl {steps['order']}")
     patch("resident", 0x027C6C84, f"blx {other['refresh']}", f"blx {to['tidy']}")
     patch("resident", 0x027C8264, f"blx {other['damage']}", f"bl {steps['second']}")
     patch("field", 0x021B3B88, "bl 0x02032698", f"bl {steps['model']}")
