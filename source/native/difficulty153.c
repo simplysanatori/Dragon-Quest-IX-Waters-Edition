@@ -86,7 +86,7 @@ static void learn(u32 p,const u8 *list,u32 all){
     }
 }
 /* Someone's stats are worked out again: a second vocation that Rebalanced hides, and the spells they know. Like in the
- * original game, spells stay with their vocation in the first two. Rebalanced+ and Water's let someone keep them. */
+ * original game, spells stay with their vocation. Only Water's lets someone keep them. */
 USED void person(u32 p){
     if(H(p,ID)<4||H(p,ID)-233u<2){
         u32 mode=which(),v=B(p,SECOND);
@@ -95,7 +95,7 @@ USED void person(u32 p){
         settle();
         if(applied&&(mode||again)){
             for(u32 i=0;i<9;i++)B(p,SPELLS+i)&=~memory.taught[i];
-            learn(p,memory.spells,mode==PLUS);
+            learn(p,memory.spells,0);
         }else if(again){
             for(u32 i=0;i<9;i++)B(p,SPELLS+i)&=~memory.taught[i];
             learn(p,(u8*)WATERS_SPELLS,1);
