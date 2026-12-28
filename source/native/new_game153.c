@@ -19,13 +19,13 @@ typedef unsigned int u32;
 enum {PAGES=4,MAP=0x600,ROW=72,PALETTE=512};
 enum {MAIN=0x06000000,SUB=0x06200000,SCREEN=0x04000000,SCREEN2=0x04001000};
 /* The maps of all pages, the rows of the list, and the creator's own colours while the pages are open */
-enum {STORE=SUB+0x18c00,STORED_LETTERS=STORE+16*MAP,STORED_COLOURS=STORED_LETTERS+32*ROW};
+enum {STORE=SUB+0x18c00,STORED_LETTERS=STORE+17*MAP,STORED_COLOURS=STORED_LETTERS+34*ROW};
 /* The layer of the descriptions, see new_game.py: its map, where they are and their colour, and its tiles */
-enum {TALK=2,LAYER=SUB+0xd000,ABOUT=LAYER+0x7a0,COLOUR=ABOUT+64,TILES=SUB+0x15400,WIDE=28,HIGH=11};
+enum {TALK=2,LAYER=SUB+0xd000,ABOUT=LAYER+0x7a0,COLOUR=ABOUT+68,TILES=SUB+0x15400,WIDE=28,HIGH=11};
 enum {TOP=84,LINE=14,LEFT=16,RIGHT=LEFT+8*WIDE,ALL=999,WAIT=150,SLOW=8};
 enum {STATE=0xc58,STEP=0xc59,OWN_STEP=0x10,WINGS=10};    /* Of the creator */
 
-static const u8 choices[PAGES]={5,5,3,3},first[PAGES]={0,5,10,13};
+static const u8 choices[PAGES]={5,5,3,4},first[PAGES]={0,5,10,13};
 static struct {u32 screen,screen2;u16 back,letters,shown,time;u8 page,flip,at[PAGES];} now;
 
 static void copy(u32 from,u32 to,u32 size){
@@ -91,7 +91,9 @@ USED void start(u8 *creator){
 static void finish(u8 *creator){
     extern u8 choice[];
     for(u32 i=0;i<PAGES;i++)choice[i]=now.at[i];
-    choice[PAGES-1]=(1|3<<2|0<<4)>>now.at[PAGES-1]*2&3;    /* The way modifiers147.c keeps it */
+    u32 difficulty=now.at[PAGES-1];
+    choice[PAGES-1]=difficulty==3?0:difficulty+4;    /* The way modifiers147.c keeps it */
+    FN(W(0x2700000,8),void)();
     copy(STORED_COLOURS,0x05000000,PALETTE);
     H(SCREEN,0xa)=now.back,H(SCREEN,0xc)=now.letters;
     W(SCREEN,0)=now.screen;
@@ -112,7 +114,7 @@ USED void step(u8 *creator){
         int x,y;
         FN(0x02012a94,u32,int*,int*)(0x02114e54,&x,&y);
         if(y>=54&&y<82){
-            int wide=choices[page]==5?42:70;
+            int wide=choices[page]==5?42:choices[page]==4?54:70;
             for(u32 n=0;n<choices[page];n++)if(x>=23+wide*(int)n&&x<23+wide*(int)(n+1))value=n;
         }else if(y>=166&&y<188)to+=x>=140&&x<198?1:x>=198&&x<240&&page?-1:0;
         else if(y>=6&&y<26&&x>=184&&(u32)(x-184)>>4<page)to=(x-184)>>4;

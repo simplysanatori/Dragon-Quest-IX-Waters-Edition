@@ -1,0 +1,451 @@
+"""Build 153: the tables of the four difficulties. Water's keeps the files the game already has. The other three
+get their own folder with a copy of every table, and native/difficulty153.c opens the one that belongs to the
+difficulty: levels, moves, skill trees, spell lists and enemies.
+
+  water/o  Original: the tables of the clean game
+  water/r  Rebalanced: the same with the numbers in balance_patch.py
+  water/p  Rebalanced+: Rebalanced with what PLUS adds, and Water's ten new spells
+  water/w  Water's: only what goes back into memory after one of the others"""
+import os
+import struct
+import subprocess
+
+import balance_patch as patch
+from battle_popup import _table
+from formats import archive, tagged
+from modifiers import LOADER, _section
+
+TABLES = ["actdt_a.gp2", "actdt_b.gp2", "mon_btldata.nat", "mon_moddata.nat", "skilltable.bin", "spelltable.bin",
+          "mons_info2.nat", *(f"level{n}.bin" for n in range(1, 13))]
+FOLDERS = "orp"
+DIGITS = "0123456789abcdefghijklmnopqrstuvwxyz"
+
+# Mistakes in the patch, and what Rebalanced has instead. None is the value of the clean game.
+LEFT_OUT = {
+    "growth": {(9, "deftness", 44): 40, (10, "might", 86): 330, (10, "might", 87): 334},
+    "moves": {90: {"limit": 1499}},     # Twin Dragon Lash, 9691 in the patch. The others in its group have 1499
+    "spells": {9: {38: 2}},             # Paladins learned Buff at 50, long after Kabuff
+    "monsters": {
+        0: {"fire": None},                                             # Slime
+        1: None, 3: None, 8: None,                                     # She-slime, Dracky, Funghoul
+        97: {"defence": None},                                         # Mummy boy
+        133: {"attack": None, "defence": None},                        # Boppin' badger
+        199: {"attack": None},                                         # Equinox, 1 in the patch
+        **{row: {"dark": 125} for row in (332, 351, 352, 353, 354)},   # Baramos, 255 in the patch
+        # Metal monsters: the same as on the map, where this table isn't used
+        **{row: {"hp": hp, "death": None, "confusion": None, "fizzle": None, "stun": None, "charm": None}
+           for row, hp in ((2, 3), (26, 5), (65, 4), (167, None), (277, 5), (278, None), (280, 3))},
+    },
+    "map": {166: None},    # King cureslime, surely meant for the Metal king slime below it
+}
+
+# Water's ten new spells. Seven of them go in the list in native/rebalance153.c, a vocation has room for 20 here.
+NEW_SPELLS = {2: {61: 8, 62: 30}, 11: {67: 64}}
+OTHER_SPELLS = [(2, 65, 55), (3, 71, 10), (3, 25, 34), (3, 68, 66), (10, 66, 46), (10, 69, 72), (2, 70, 68)]
+
+# What Rebalanced+ changes on top
+PLUS = {
+    "moves": {
+        49: {"mp": 10},                   # Oomph
+        190: {"mp": 24},                  # Caster Sugar, for the whole party like in the patch
+        77: {"mp": 6, "limit": 1499},     # Victimiser
+        108: {"mp": 8},                   # Hustle Dance
+    },
+    "spells": {
+        5: {32: 4, 63: 12},     # Thief: Squelch, Evac
+        6: {38: 6, 46: 40},     # Minstrel: Buff, Oomph
+        8: {46: 34, 41: 22},    # Armamentalist: Oomph, Kasap
+        11: {30: 38},           # Luminary: Multiheal
+    },
+}
+
+
+def growth(jumps):
+    """All natural stats of the patch, 99 values each. `jumps` are the steps that aren't in the short form."""
+    result = {}
+    for vocation, stats in patch.GROWTH.items():
+        for name, (value, steps) in stats.items():
+            values = [value]
+            for level, step in enumerate(steps, 2):
+                key = vocation, name, level
+                values.append(jumps[key] if key in jumps else values[-1] + DIGITS.index(step))
+            result[vocation, name] = values
+    return result
+
+
+def _records(data, tag):
+    """Where the numbers of every record with this tag start"""
+    for record in tagged(data)["records"]:
+        if record["tag"] == tag:
+            yield record["offset"] + 4 + (len(record["types"]) // 2 - 1 + 3) // 4 * 4, record["values"]
+
+
+def _level(data, vocation, stats):
+    data = bytearray(data)
+    for row, (at, values) in enumerate(_records(bytes(data), 102)):
+        assert list(struct.unpack_from(f"<{len(values)}I", data, at)) == values
+        for (who, name), new in stats.items():
+            if who == vocation:
+                struct.pack_into("<I", data, at + 4 * patch.STATS.index(name), new[row])
+    return bytes(data)
+
+
+def _moves(data, clean, changes, priority):
+    """An archive with one table of moves per language. Water's new moves and texts stay, the numbers are the clean
+    game's with `changes` on top. With `priority` three skills still go first in a round, like in Water's."""
+    head = bytearray(data)
+    files, old = archive(data)[1], archive(clean)[1]
+    for (name, new), (same, before) in zip(files, old):
+        assert name == same
+        at = head.index(new)
+        if "actdt" not in name:         # The formulas: Water's has two stronger ones, and ten for its own moves
+            if not priority:
+                head[at + 4:at + len(before)] = before[4:]
+            continue
+        first = {}
+        for i in range(struct.unpack_from("<I", before)[0] & 4095):
+            words = struct.unpack_from("<15I", before, 4 + 60 * i)
+            first[words[1] & 4095] = words
+        for i in range(struct.unpack_from("<I", new)[0] & 4095):
+            place = at + 4 + 60 * i
+            words = list(struct.unpack_from("<15I", head, place))
+            number = words[1] & 4095
+            if number in first:
+                words[2] = words[2] & ~255 | first[number][2] & 255
+                assert words[5] == first[number][5] and words[7] == first[number][7], number
+                if not priority:
+                    words[11] = first[number][11]
+            change = changes.get(number, {})
+            words[2] = words[2] & ~255 | change.get("mp", words[2] & 255)
+            words[7] = words[7] & ~0x3FFF | change.get("limit", words[7] & 0x3FFF)
+            words[5] = words[5] & ~(15 << 28) | change.get("targets", words[5] >> 28) << 28
+            struct.pack_into("<15I", head, place, *words)
+    return bytes(head)
+
+
+def _skills(data, changes):
+    data = bytearray(data)
+    for at, values in _records(bytes(data), 102):
+        if values[0] in changes:
+            struct.pack_into("<2I", data, at + 16, *changes[values[0]])
+    return bytes(data)
+
+
+def _spells(data, lists):
+    """The table again with other lists, {vocation: [(level, spell)]}. Its records are 16 bytes long: what it is,
+    then vocation, spell and level."""
+    lines = [(who, spell, level) for who in sorted(lists) for level, spell in lists[who]]
+    records = [record for record in tagged(data)["records"] if record["tag"] == 103]
+    start, end = records[0]["offset"], struct.unpack_from("<4I", data)[1]
+    assert end - start == 16 * len(records) + 4 and data[end - 4:end] == b"\xff" * 4
+    kind = data[start:start + 4]
+    rows = b"".join(kind + struct.pack("<3I", *line) for line in lines)
+    count, _, columns, texts = struct.unpack_from("<4I", data)
+    head = struct.pack("<4I", count - len(records) + len(lines), start + len(rows) + 4, columns, texts)
+    return head + data[16:start] + rows + data[end - 4:]
+
+
+FIELDS = dict(hp=0x5C, mp=0x5E, attack=0x60, defence=0x62, agility=0x64)
+RESISTANCES = ("fire ice wind blast earth dark light weapon dazzle sleep death mp_drain confusion fizzle stun poison "
+               "paralysis blunt sap decelerate magic charm").split()
+
+
+def _monsters(data, changes):
+    data = bytearray(data)
+    for row, change in changes.items():
+        for name, value in change.items():
+            if name in FIELDS:
+                struct.pack_into("<H", data, 4 + 132 * row + FIELDS[name], value)
+            else:
+                data[4 + 132 * row + 0x6C + RESISTANCES.index(name)] = value
+    return bytes(data)
+
+
+def _on_map(data, changes):
+    data = bytearray(data)
+    for row, hp in changes.items():
+        struct.pack_into("<H", data, 4 + 64 * row + 2, hp)
+    return bytes(data)
+
+
+def _without(changes, left_out):
+    """What's left of the patch: another value for some numbers, and the clean game's for the ones with None"""
+    result = {row: dict(change) for row, change in changes.items()}
+    for row, new in left_out.items():
+        if new is None:
+            result.pop(row)
+            continue
+        for name, value in new.items():
+            if value is None:
+                result[row].pop(name, None)
+            else:
+                result[row][name] = value
+    return result
+
+
+def _with(lists, changes):
+    """Spell lists with some spells at another level"""
+    result = {who: dict((spell, level) for level, spell in lines) for who, lines in lists.items()}
+    for who, new in changes.items():
+        result.setdefault(who, {}).update(new)
+    return {who: sorted((level, spell) for spell, level in lines.items()) for who, lines in result.items()}
+
+
+def lists(data):
+    result = {}
+    for _, (who, spell, level) in _records(data, 103):
+        result.setdefault(who, []).append((level, spell))
+    return result
+
+
+def patched(clean, exact=False):
+    """The tables of Rebalanced. `exact` keeps the patch's mistakes, to compare it with the patch."""
+    left = {name: {} for name in LEFT_OUT} if exact else LEFT_OUT
+    stats = growth({**patch.JUMPS, **left["growth"]})
+    result = {f"level{n}.bin": _level(clean[f"level{n}.bin"], n, stats) for n in range(1, 13)}
+    moves = _without(patch.MOVES, left["moves"])
+    for name in ("actdt_a.gp2", "actdt_b.gp2"):
+        result[name] = moves
+    result["skilltable.bin"] = _skills(clean["skilltable.bin"], patch.SKILLS)
+    spells = _with(patch.SPELLS, left["spells"]) if left["spells"] else patch.SPELLS
+    result["spelltable.bin"] = _spells(clean["spelltable.bin"], spells)
+    result["mon_btldata.nat"] = _monsters(clean["mon_btldata.nat"], _without(patch.MONSTERS, left["monsters"]))
+    result["mons_info2.nat"] = clean["mons_info2.nat"]
+    result["mon_moddata.nat"] = _on_map(clean["mon_moddata.nat"], {row: hp for row, hp in patch.ON_THE_MAP.items() if row not in left["map"]})
+    return result
+
+
+def tables(clean, water):
+    """All tables of the three, {letter: {name: data}}"""
+    original = {name: clean[name] for name in TABLES}
+    rebalanced = patched(clean)
+    plus = dict(rebalanced)
+    new = _with(patch.SPELLS, LEFT_OUT["spells"])
+    for changes in (PLUS["spells"], NEW_SPELLS):
+        new = _with(new, changes)
+    assert all(len(lines) <= 20 for lines in new.values())
+    plus["spelltable.bin"] = _spells(water["spelltable.bin"], new)
+    for name in ("actdt_a.gp2", "actdt_b.gp2"):
+        changes = rebalanced[name]
+        more = {move: {**changes.get(move, {}), **change} for move, change in PLUS["moves"].items()}
+        original[name] = _moves(water[name], clean[name], {}, False)
+        rebalanced[name] = _moves(water[name], clean[name], changes, False)
+        plus[name] = _moves(water[name], clean[name], {**changes, **more}, True)
+    return dict(zip(FOLDERS, (original, rebalanced, plus)))
+
+
+# native/difficulty153.c and the gates go into a part of the extra memory that nothing uses, and what it reads into
+# another one. New blocks of the ARM9 file take them there.
+CODE, DATA, ROOM = 0x02700000, 0x0277F000, 0x1000
+API = "open person changed save load vocation early".split()
+TREES, TREES_SIZE = 0x020EE758, 65              # Each vocation's five trees
+CLEAN_WEAPONS, WEAPONS = 0x020DD1AC, 0x020DD1E8  # Which weapons they can use: a function in the clean game, then a list
+WATERS_SPELLS = 0x027C1000
+
+# What Water's changed in the code: where it starts, what happens instead, and the instruction that was there first.
+# Without the numbers those are for Original and Rebalanced, with "all" also for Rebalanced+.
+GATES = {
+    # The passives
+    0x027B0B78: ("mov r0,#0; bx lr", "cmp r0,#0"),                                 # Half-Inch
+    0x027B0C20: ("mov r0,r2; bx lr", "push {r4-r11,lr}"),                          # Enemies choosing a target
+    0x027B0E7C: ("mvn r0,#0; bx lr", "push {r4-r9,r11,lr}"),                       # Ailments
+    0x027B0FA0: ("b 0x02156B38", "push {r4-r6,lr}"),                               # A Sage's spells going berserk
+    0x027B1064: ("bx lr", "push {r4-r7,r11,lr}"),                                  # Defence
+    0x027B1280: ("b 0x02156270", "push {r4-r6,lr}"),                               # Evasion
+    0x027B135C: ("bx lr", "push {r4-r11,lr}"),                                     # Counter
+    0x027B1518: ("b 0x02156F98", "push {r4-r10,lr}"),                              # Dodging
+    0x027B16B0: ("mov r0,#0; bx lr", "push {r4-r11,lr}"),                          # Healing for a second ally
+    0x027B1900: ("bx lr", "push {r4-r9,r11,lr}"),                                  # One more turn
+    # Weapons and spells of a vocation are stronger
+    0x023D4800: ("push {r4-r10,lr}; b 0x021E7BC4", "push {r0-r11,lr}"),
+    0x023D4A30: ("ldr r1,[r5,#0x1c]; bx lr", "push {r1-r3,r6,r7,r12,lr}"),
+    0x023D4AE0: ("b 0x020744D0", "push {r4,lr}"),
+    0x023D4B28: ("push {r3-r5,lr}; b 0x021D90CC", "push {r3-r5,lr}"),
+    0x023D4B80: ("push {r3-r5,lr}; b 0x021D9520", "push {r3-r5,lr}"),
+    0x023D4BD8: ("mov r1,r4; bx lr", "ldr r1,[sp]"),
+    0x023D4C00: ("ldr r0,[r4]; bx lr", "push {r0-r3,r12,lr}"),
+    0x023D4C28: ("mov r0,#0x3E800000; bx lr", "ldr r0,[pc]"),
+    # Enemies pay what a move cost before
+    0x023D4C38: ("all", "ldr r0,[r1,#8]; bx lr", "push {r4-r6,lr}"),
+}
+# The second vocation: saving, loading, another main vocation, and choosing one at Alltrades
+SECOND = {0x027B0000: ("save", "cmp r0,#0; beq 0x027B0040"), 0x027B0058: ("load", "mov r2,#0; cmp r0,#0"),
+          0x027B0478: ("vocation", "push {r11,lr}; cmp r0,#0")}
+ALLTRADES = 0x027B6BE0
+READ = 0x027C6AA8, 0x023DA6C0
+EXP = 0x1718            # In water/btl*.bin: battles give twice the EXP
+
+
+def _gate(neutral, limit):
+    """Jumps to `neutral` for the first `limit` of the three and changes no register, also not the flags."""
+    return (f"push {{r1,r12}}; mrs r12,cpsr; mov r1,#0x27C0000; orr r1,r1,#0xFF00; ldrb r1,[r1,#0xC7]; sub r1,r1,#4; "
+            f"cmp r1,#{limit}; blo other; msr cpsr_f,r12; pop {{r1,r12}}; STAY; other: msr cpsr_f,r12; pop {{r1,r12}}; {neutral}")
+
+
+def _build(zig, work, source, opened):
+    folder = work / "b153"
+    folder.mkdir(parents=True, exist_ok=True)
+    env = dict(os.environ)
+    env.setdefault("ZIG_GLOBAL_CACHE_DIR", str(work / "zig-global"))
+    env.setdefault("ZIG_LOCAL_CACHE_DIR", str(work / "zig-local"))
+
+    def run(*args):
+        subprocess.run([str(zig), *map(str, args)], check=True, env=env)
+
+    run("cc", "-target", "thumb-freestanding-eabi", "-mcpu=arm946e_s", "-mthumb", "-Oz", "-fno-builtin",
+        "-ffreestanding", "-fno-stack-protector", "-fno-unwind-tables", "-fno-asynchronous-unwind-tables",
+        "-fno-jump-tables", "-Wall", "-Wextra", "-Werror", "-c", source, "-o", folder / "difficulty.o")
+    (folder / "difficulty.ld").write_text(f"""opened = {opened:#x};
+memory = {DATA + 16:#x};
+SECTIONS {{
+  . = {CODE:#x}; .text : {{ KEEP(*(.start)) *(.text .text.*) *(.rodata .rodata.*) *(.data .data.*) . = ALIGN(4); }}
+  . = {DATA:#x}; .bss (NOLOAD) : {{ *(.bss .bss.*) . = ALIGN(4); }}
+  ASSERT(. <= {DATA + 16:#x}, "data")
+  /DISCARD/ : {{ *(.ARM.*) *(.comment) *(.note*) *(.eh_frame*) }}
+}}
+""", encoding="utf-8")
+    run("ld.lld", "-T", folder / "difficulty.ld", folder / "difficulty.o", "-o", folder / "difficulty.elf")
+    run("objcopy", "-O", "binary", "--only-section=.text", folder / "difficulty.elf", folder / "difficulty.bin")
+    code = (folder / "difficulty.bin").read_bytes()
+    return code, dict(zip(API, struct.unpack_from(f"<{len(API)}I", code)))
+
+
+def _memory(trees, weapons, spells, taught, moves):
+    """memory.bin, see the struct in native/difficulty153.c"""
+    rows = b"".join(bytes(row) for row in spells)
+    assert len(rows) < 384 and len(trees) == TREES_SIZE and len(weapons) == 24 and len(taught) == 9
+    return (trees.ljust(68, b"\0") + weapons + taught.ljust(12, b"\0") + rows.ljust(384, b"\0")
+            + b"".join(struct.pack("<2HI", *move) for move in moves) + bytes(8))
+
+
+def _growth(tables):
+    """What someone's second vocation gives: EXP and skill points up to a level, and a quarter of its stats"""
+    data = b""
+    for vocation in range(1, 13):
+        for _, values in _records(tables[f"level{vocation}.bin"], 102):
+            data += struct.pack("<IH9Bx", values[0], values[10], *(values[n] // 4 for n in (1, 3, 2, 4, 5, 7, 6, 8, 9)))
+    assert len(data) == 12 * 99 * 16
+    return data
+
+
+def _numbers(data):
+    """The numbers of an archive's moves that the difficulties change, {(move, word): value}"""
+    found = [{(words[1] & 4095, n): words[n] for words in struct.iter_unpack("<15I", part[4:4 + 60 * (struct.unpack_from("<I", part)[0] & 4095)])
+              for n in (2, 5, 7, 11)} for name, part in archive(data)[1] if "actdt" in name]
+    assert all(one == found[0] for one in found)    # The same in every language
+    return found[0]
+
+
+def _expand(arm9, address, code, size):
+    """Another block of the ARM9 file that the game copies to its place when it starts: the code, then `size` zeros"""
+    params, table, blocks = _table(arm9)
+    start, stop = struct.unpack_from("<II", arm9, params)
+    assert len(code) % 4 == 0 and all(address + len(code) + size <= base or base + length + bss <= address for base, length, bss in blocks)
+    end = table + 12 * len(blocks)
+    arm9[end:end] = struct.pack("<3I", address, len(code), size)
+    arm9[table:table] = code
+    struct.pack_into("<II", arm9, params, start + len(code), stop + len(code) + 12)
+
+
+def apply(source, clean, zig, work, mod):
+    """`clean` is the player's own copy of the game."""
+    asm, open_rom = mod.asm, mod.ndspy.rom.NintendoDSRom.fromFile
+    rom, before = open_rom(str(source)), open_rom(str(clean))
+    arm9, old9 = bytearray(rom.arm9), bytes(before.loadArm9().sections[0].data)
+    resident, growth = (base - _section(arm9, base) for base in (LOADER, 0x023D3000))
+    both = [{name: bytes(one.getFileByName(f"data/prm/{name}")) for name in TABLES} for one in (before, rom)]
+    files = tables(*both)
+
+    # What goes into memory
+    at = TREES - 0x02000000
+    trees = {letter: bytes(old9[at:at + TREES_SIZE]) for letter in FOLDERS}
+    trees["w"] = bytes(arm9[at:at + TREES_SIZE])
+    assert old9[CLEAN_WEAPONS - 0x02000000:][:4] == asm("push {r4-r8,lr}", CLEAN_WEAPONS)
+    weapons = {letter: b"".join(struct.pack("<H", sum(1 << tree for tree in trees[letter][5 * n:5 * n + 4])) for n in range(1, 13))
+               for letter in FOLDERS}
+    weapons["w"] = bytes(arm9[WEAPONS - 0x02000000:][:24])
+    spells = {letter: [(who, spell, level) for who, lines in sorted(lists(files[letter]["spelltable.bin"]).items())
+                       for level, spell in lines] for letter in FOLDERS}
+    spells["p"] += OTHER_SPELLS
+    rows = arm9[WATERS_SPELLS - resident:][:360]
+    spells["w"] = [tuple(rows[n:n + 3]) for n in range(0, 360, 3) if rows[n]]
+    taught = bytearray(9)
+    for _, spell, _ in {row for part in spells.values() for row in part}:
+        taught[spell >> 3] |= 1 << (spell & 7)
+    numbers = {letter: _numbers(part["actdt_a.gp2"]) for letter, part in {**files, "w": both[1]}.items()}
+    changed = sorted(key for key in numbers["w"] if len({part[key] for part in numbers.values()}) > 1)
+    for letter in FOLDERS + "w":
+        folder = dict(files.get(letter, {}))
+        folder["memory.bin"] = _memory(trees[letter], weapons[letter], spells[letter], bytes(taught),
+                                       [(*key, numbers[letter][key]) for key in changed])
+        assert len(folder["memory.bin"]) < ROOM - 64
+        folder["growth.bin"] = _growth(files.get(letter, both[1]))
+        assert letter != "w" or folder["growth.bin"] == bytes(arm9[0x027BC000 - resident:][:len(folder["growth.bin"])])
+        rom.filenames["water"].folders.append((letter, mod.ndspy.fnt.Folder(files=sorted(folder), firstID=len(rom.files))))
+        rom.files += [folder[name] for name in sorted(folder)]
+
+    # The code, and one gate for each place. The game's own way to open a file starts with two instructions of the old one.
+    old = "push {r4-r6,lr}; mov r6,r2"
+    size = len(_build(zig, work, mod.NATIVE / "difficulty153.c", CODE)[0])
+    code, to = _build(zig, work, mod.NATIVE / "difficulty153.c", CODE + size)
+    assert len(code) == size
+    code += asm(f"{old}; b 0x020D8BAC", CODE + size)
+
+    def step(text):
+        nonlocal code
+        place = CODE + len(code)
+        code += asm(text, place)
+        return place
+
+    where = {"main": 0x02000000, "resident": resident, "growth": growth}
+
+    def patch_in(part, place, old, new):
+        old, new = (text if isinstance(text, bytes) else asm(text, place) for text in (old, new))
+        assert len(old) == len(new), hex(place)
+        mod._patch_buf142(arm9, where[part], place, old, new, f"{part} difficulty")
+
+    for place, gate in GATES.items():
+        limit = 3 if gate[0] == "all" else 2
+        neutral, first = gate[-2:]
+        part = "resident" if place >= LOADER else "growth"
+        stay = f"{first}; b {place + 4}" if first != "ldr r0,[pc]" else "mov r0,#0x3E000000; orr r0,r0,#0xB00000; bx lr"
+        patch_in(part, place, first, f"b {step(_gate(neutral, limit).replace('STAY', stay))}")
+    for place, (name, first) in SECOND.items():
+        patch_in("resident", place, first, asm("ldr pc,[pc,#-4]", 0) + struct.pack("<I", to[name]))
+    here = step("push {r1,lr}; mov r1,#0x27C0000; orr r1,r1,#0xFF00; ldrb r1,[r1,#0xC7]; cmp r1,#5; pop {r1,lr}; "
+                f"moveq r0,#10; bxeq lr; push {{r4-r7,r11,lr}}; b {ALLTRADES + 4}")
+    patch_in("resident", ALLTRADES, "push {r4-r7,r11,lr}", f"b {here}")
+    patch_in("main", 0x020D8BA4, old, asm("ldr pc,[pc,#-4]", 0) + struct.pack("<I", to["open"]))
+
+    # Reading a save
+    here = step(f"push {{r0-r3,r12,lr}}; ldr r12,[pc,#4]; blx r12; b next; .word {to['early']}; next: "
+                f"pop {{r0-r3,r12,lr}}; b {READ[1]}")
+    patch_in("resident", READ[0], f"bl {READ[1]}", f"bl {here}")
+
+    # Twice the EXP, only in Water's
+    exp = step(_gate("bx lr", 3).replace("STAY", "adds r0,r0,r0; mvnvs r0,#0x80000000; bx lr"))
+    for name in rom.filenames["water"].files:
+        if name.startswith("btl"):
+            number = rom.filenames.idOf(f"water/{name}")
+            rom.files[number] = _exp(bytes(rom.files[number]), exp, asm)
+
+    assert len(code) <= ROOM, len(code)
+    _expand(arm9, CODE, code, 0)
+    _expand(arm9, DATA, b"", ROOM)
+    rom.arm9 = bytes(arm9)
+    rom.saveToFile(str(source))
+    return to
+
+
+def _exp(data, gate, asm):
+    base = 0x023B0000
+    data = bytearray(data)
+    list_at, count = struct.unpack_from("<2I", data, 40)
+    entries, end = struct.unpack_from(f"<{count}I", data, list_at), data[list_at + 4 * count:]
+    assert data[EXP:EXP + 8] == asm("adds r0,r0,r0; mvnvs r0,#0x80000000", base + EXP) and end == b"P6-BUNDLE-END!!\0"
+    data[EXP:EXP + 8] = asm(f"bl {gate}; mov r0,r0", base + EXP)
+    entries = sorted([*entries, 1 << 30 | EXP], key=lambda entry: entry & 0x3FFFFFFF)     # It moves, so its branches have a list
+    data[list_at:] = struct.pack(f"<{len(entries)}I", *entries) + end
+    struct.pack_into("<II", data, 44, len(entries), len(data))
+    assert len(data) <= 0xB000
+    return bytes(data)

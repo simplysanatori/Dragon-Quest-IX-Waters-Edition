@@ -65,6 +65,9 @@
 !/source/battle_icons.py
 !/source/battle_popup.py
 !/source/new_game.py
+!/source/balance_patch.py
+!/source/difficulties.py
+!/source/party_tactics.py
 !/source/rebalance.py
 !/source/two_weapons.py
 !/source/build.py
@@ -372,6 +375,7 @@
 !/source/native/rebalance153.c
 !/source/native/two_weapons153.c
 !/source/native/combat79.inc
+!/source/native/difficulty153.c
 !/source/native/dual79.c
 !/source/native/effects146.c
 !/source/native/effects148.c

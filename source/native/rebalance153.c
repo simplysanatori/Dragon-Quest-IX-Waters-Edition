@@ -1,11 +1,10 @@
-/* Build 153: what the Rebalanced difficulty does. Everything here asks the Modifiers menu for the choice
- * when it's needed, so switching works right away and the other two difficulties stay as they were.
+/* Build 153: what the Rebalanced+ difficulty does on top of its tables. Everything here asks the Modifiers menu for
+ * the choice when it's needed, so switching works right away and the others stay as they were.
  *
- * Bosses with four to six members have more HP and a bit more Defence, but the Attack and spells of the
- * original. They sometimes act once more in a round, more often with a bigger party and with every member
- * who has a second vocation. The Minstrel learns six buff
- * spells, their buffs for one ally reach a second one, and higher Attack also helps spells and skills
- * with their own damage. Paladins protect a bit more, and Persecutter uses the Thief's own stats. */
+ * Bosses with four to six members have more HP and a bit more Defence, but the Attack and spells of the original.
+ * They sometimes act once more in a round, more often with a bigger party and with every member who has a second
+ * vocation. The Minstrel's buffs for one ally reach a second one, and higher Attack also helps skills with their own
+ * damage. Paladins protect a bit more, and Persecutter and Victimiser use the Thief's own stats. */
 typedef unsigned char u8;
 typedef unsigned short u16;
 typedef signed short s16;
@@ -41,7 +40,7 @@ static u32 kind(u32 a){return W(a,24)>>5&127;}
  * grow like in the table of Build 85, and so does everything of the other monsters. Only the strongest
  * ones in the grottoes get more HP, they'd be over too soon. */
 USED const u16 *rates(const u16 *table,u32 row,const u8 *stats){
-    static const u16 hp[3]={860,1120,1400},defence[3]={415,450,500};
+    static const u16 hp[3]={800,1040,1280},defence[3]={400,420,440};
     static u16 own[5]={1};
     const u16 *line=table+row;
     if(!rebalanced())return line;
@@ -51,7 +50,7 @@ USED const u16 *rates(const u16 *table,u32 row,const u8 *stats){
         own[0]=hp[n],own[2]=400,own[3]=defence[n];
     }else{
         u32 at=(H(stats,-0x2c)&1023)-226;    /* The ones of level 77 to 99 from this number on */
-        if(at<26&&0x3f4fc3du>>at&1)own[0]=own[0]*7/5;
+        if(at<26&&0x3f4fc3du>>at&1)own[0]=own[0]*(row/5+2)/5;
     }
     return own;
 }
@@ -68,19 +67,15 @@ USED u32 turns(u32 count,const u8 *monster){
 }
 USED u32 protection(void){return rebalanced()?85:92;}
 
-/* Vocation, spell, level: the Minstrel's own, then the ones that are in the game's list already */
-static const u8 spells[][4]={
-    {MINSTREL,38,6},{MINSTREL,43,14},{MINSTREL,39,28},{MINSTREL,54,34},{MINSTREL,46,40},{MINSTREL,58,45},
-    {3,0x47,10},{3,0x19,34},{3,0x44,66},{10,0x42,46},{10,0x45,72},{2,0x46,68},{0}};
-enum {OWN=6};
-USED const void *spell_list(void){return spells[rebalanced()?0:OWN];}
-/* Also for the ones who got past those levels before, or have the Minstrel as their second vocation. This
- * is where the game works out someone's stats again, and where Build 97 does the same for Mages. */
-USED void refresh(u32 p){
-    if(has(p,MINSTREL)&&member(H(p,0x568))&&rebalanced())
-        for(u32 i=0;i<OWN;i++)if(spells[i][2]<=H(p,0x16c+2*MINSTREL))B(p,0x910+(spells[i][1]>>3))|=1<<(spells[i][1]&7);
-    FN(0x27c1400,u32)(p);
+/* Vocation, spell and level of what doesn't fit in the game's own table: one for Rebalanced+, and what Water's has
+ * too. The other two have none of them. */
+USED const void *spell_list(void){
+    static const u8 spells[][4]={{2,65,55},{3,0x47,10},{3,0x19,34},{3,0x44,66},{10,0x42,46},{10,0x45,72},{2,0x46,68},{0}};
+    u32 mode=B(0x27cffc7,0)-4;
+    return spells[mode<2?7:mode!=2];
 }
+/* The game works out someone's stats again, and where Build 97 gave Mages their new spells: now in difficulty153.c */
+USED void refresh(u32 p){FN(W(0x2700000,4),u32)(p);}
 
 /* The place of a buff in the list of stages */
 static u32 stage(u32 state,u32 i){return W(state,0x58)>>i*3&7;}
@@ -106,7 +101,7 @@ USED u32 targets(u32 count,u32 order,u16 *list){
 }
 /* After everything else has changed the damage */
 USED void damage(u32 ctx,u32 f,u32 a,u32 hits){
-    FN(0x27c0a90,u32,u32,u32,u32)(ctx,f,a,hits);
+    if(B(0x27cffc7,0)-4u>1)FN(0x27c0a90,u32,u32,u32,u32)(ctx,f,a,hits);    /* Water's passives */
     u32 n=W(f,0x54);
     if(!a||kind(a)!=1||!n||!member(H(f,0xd2))||!enemy(H(f,0xd0))||!rebalanced())return;
     u32 who=actor(H(f,0xd2)),target=actor(H(f,0xd0)),p=live(who),s=p?W(who,0x138):0;

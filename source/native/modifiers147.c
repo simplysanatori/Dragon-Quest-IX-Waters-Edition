@@ -38,11 +38,11 @@ enum {PAGES=3,PAGE=0x40,MISC=0x15,TIP=0x16,CONFIRM=1};
 
 typedef struct {u8 choices,normal;} Rule;
 #ifdef BUILD153
-enum {USUAL_DIFFICULTY=2};
+enum {USUAL_DIFFICULTY=3};
 #else
 enum {USUAL_DIFFICULTY=0};
 #endif
-static const Rule rules[ROWS]={{5,2},{5,2},{5,2},{5,1},{5,0},{5,0},{3,0},{3,USUAL_DIFFICULTY},{3,0},
+static const Rule rules[ROWS]={{5,2},{5,2},{5,2},{5,1},{5,0},{5,0},{3,0},{3+(USUAL_DIFFICULTY==3),USUAL_DIFFICULTY},{3,0},
 #ifdef BUILD150
                               {4,2},{2,0},
 #endif
@@ -56,9 +56,12 @@ __attribute__((section(".bss.mods"))) static struct {u8 choice[16],page,phase,ha
 
 /* The choices of a row. In multiplayer every row is on its normal choice. */
 static u32 multiplayer(void){return FN(0x0202b7e8,u32)(FN(0x0202ae28,void)());}
+#ifdef BUILD153
+__attribute__((noinline))
+#endif
 static u32 chosen(u32 row){
-#ifdef BUILD153    /* Saves from before have 1 for Original, and 2 for Hard, which is part of Water's now */
-    if(row==DIFFICULTY)return (2|0<<2|2<<4|1<<6)>>(mods.choice[row]&3)*2&3;
+#ifdef BUILD153    /* Saves from before have 0 to 2, which are all Water's now. The other three are 4 to 6. */
+    if(row==DIFFICULTY)return mods.choice[row]-4u<3?mods.choice[row]-4u:USUAL_DIFFICULTY;
 #endif
     u32 value=mods.choice[row]^rules[row].normal;
     return value<rules[row].choices?value:rules[row].normal;
@@ -81,6 +84,9 @@ USED REST void load(const u8 *data){
     const u8 *bank=data-0x88;
     u32 good=extended(bank);
     for(u32 i=0;i<ROWS;i++)mods.choice[i]=good?bank[CHOICES+i]:0;
+#ifdef BUILD153
+    FN(W(0x2700000,8),void)();
+#endif
 }
 
 /* At power on, before the title. A console's memory isn't empty then. */
@@ -98,6 +104,9 @@ static u32 roll(u32 value){
     u32 chance=mod(DROP_CHANCE);
     if(!chance||!mod(DROP_COUNT))return 0x7fff;
     if(chance==4)return 0;
+#ifdef BUILD153    /* Water's chances are twice as high. Not at 100%, that's below 128 of 256. */
+    if(chosen(DIFFICULTY)!=USUAL_DIFFICULTY)value<<=1;
+#endif
     return chance==1?value<<1:chance==3?value>>1:value;
 }
 USED u32 drop_roll(u32 n){return roll(FN(0x02032380,u32)(n));}
@@ -109,12 +118,13 @@ USED u32 drop_count(void){return 1<<(mod(DROP_COUNT)-1);}
 REST
 #endif
 USED u32 difficulty(void){
-    u32 members=B(0x023d6aa4,0),mode=mod(DIFFICULTY);
 #ifdef BUILD153
-    return !mode||members<3||members>6?0:members-3;
+    u32 members=B(0x023d6aa4,0),mode=chosen(DIFFICULTY);
+    return mode<2||members<3||members>6?0:members-3;
 }
-USED REST u32 rebalanced(void){return mod(DIFFICULTY)==1;}
+USED REST u32 rebalanced(void){return chosen(DIFFICULTY)==2;}
 #else
+    u32 members=B(0x023d6aa4,0),mode=mod(DIFFICULTY);
     return mode==1?0:mode==2?3:members<3||members>6?0:members-3;
 }
 #endif
@@ -163,7 +173,7 @@ PART(".names") static const char names_en[]=
     "Item Drops (#)\0" "None\0" "1x\0" "2x\0" "4x\0" "8x\0"
     "Battle Speed\0" S5 "Walking Speed\0" S5 "Message Speed\0" "Normal\0" "Fast\0" "Instant\0"
 #ifdef BUILD153
-    "Difficulty\0" "Original\0" "Rebalanced\0" "Water<1>s\0"
+    "Difficulty\0" "Original\0" "Rebal.\0" "Rebal.+\0" "Water\0"
 #else
     "Difficulty\0" "Auto\0" "Original\0" "Hard\0"
 #endif
@@ -182,7 +192,7 @@ PART(".names") static const char names_fr[]=
     "Objets (#)\0" "Rien\0" "1x\0" "2x\0" "4x\0" "8x\0"
     "Combat\0" S5 "Marche\0" S5 "Messages\0" "Normal\0" "Rapide\0" "Direct\0"
 #ifdef BUILD153
-    "Difficult<'e>\0" "Origine\0" "<'E>quilibr<'e>\0" "Water<1>s\0"
+    "Difficult<'e>\0" "Origine\0" "<'E>quil.\0" "<'E>quil.+\0" "Water\0"
 #else
     "Difficult<'e>\0" "Auto\0" "Origine\0" "Difficile\0"
 #endif
@@ -206,7 +216,8 @@ PART(".tips") static const char tips_en[]=
     SPEED("Battles play") SPEED("You walk")
     "Text appears at normal speed.\0" "Text appears faster.\0" "Text appears all at once.\0"
 #ifdef BUILD153
-    "Enemies keep their original stats.\0" "Vocations are rebalanced. Bosses get extra HP and turns based on party size.\0"
+    "The original game<1>s stats, spells and enemies.\0" "The original game rebalanced. Four members, one vocation each.\0"
+    "Vocations are rebalanced. Bosses get extra HP and turns based on party size.\0"
     "Enemies get stronger with a party of four or more.\0"
 #else
     "Enemies get stronger with a party of four or more.\0" "Enemies keep their original stats.\0"
@@ -237,7 +248,8 @@ PART(".tips_fr") static const char tips_fr[]=
     SPEED("Les combats se jouent") SPEED("Vous marchez")
     "Le texte d<'e>file normalement.\0" "Le texte d<'e>file plus vite.\0" "Le texte s<1>affiche d<1>un coup.\0"
 #ifdef BUILD153
-    "Les ennemis gardent leurs stats d<1>origine.\0" "Vocations r<'e><'e>quilibr<'e>es. Les boss ont plus de PV et de tours selon la taille du groupe.\0"
+    "Comme dans le jeu original.\0" "Jeu original r<'e><'e>quilibr<'e>. Quatre h<'e>ros, une vocation.\0"
+    "Vocations r<'e><'e>quilibr<'e>es, boss selon le groupe.\0"
     "Les ennemis sont plus forts d<`e>s quatre h<'e>ros.\0"
 #else
     "Les ennemis sont plus forts d<`e>s quatre h<'e>ros.\0" "Les ennemis gardent leurs stats d<1>origine.\0"
@@ -425,17 +437,12 @@ MENU USED void page_open(u8 *camp){
 }
 #ifdef BUILD153
 MORE __attribute__((noinline)) static void keep(u32 row,u32 value){
-    mods.choice[row]=row==DIFFICULTY?(1|3<<2|0<<4)>>value*2&3:value^rules[row].normal;
+    mods.choice[row]=row!=DIFFICULTY?value^rules[row].normal:value==USUAL_DIFFICULTY?0:value+4;
 }
 #endif
 #ifdef BUILD153
-/* After another difficulty: everyone's stats again, which puts away what only Rebalanced lets them hold */
-MENU __attribute__((noinline)) static void stats(void){
-    for(u32 i=0;i<6;i++){
-        u32 who=FN(0x0200fe78,u32,u32)(FN(0x0200f398,void)(),i<4?i:229+i),p=who?W(who,0x150):0;
-        if(p)FN(0x02083e38,u32,u32)(p,0);
-    }
-}
+/* After another difficulty: its tables, and everyone's stats and spells again, see difficulty153.c */
+#define stats() FN(W(0x2700000,8),void)()
 #endif
 MENU USED void page_update(u8 *camp){
     u8 *manager=camp+0xec8;

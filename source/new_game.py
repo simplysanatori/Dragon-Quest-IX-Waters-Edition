@@ -22,13 +22,14 @@ TEXT = {
          ["You walk at normal speed."] + [f"You walk at {speed} speed." for speed in SPEEDS[1:]]),
         ("Message Speed", "Message Speed", ("Normal", "Fast", "Instant"),
          ["This is how fast text appears when people talk to you."] * 3),
-        ("Difficulty", "Difficulty", ("Original", "Rebalanced", "Water<1>s"),
-         ["Enemies keep their original stats, with any party size.",
-          "Vocations are rebalanced. Bosses get extra HP and turns based on party size, but don<1>t hit harder than "
-          "in the original. Minstrels learn buff spells, Paladins protect the party better, and some "
-          "vocations can hold two weapons.",
-          "Enemies get stronger with four or more members. With six, bosses have 2.5x the HP and 2x the Attack and "
-          "Defence. Other monsters have 1.5x the HP, 1.4x the Attack and 1.25x the Defence."]))),
+        ("Difficulty", "Difficulty", ("Original", "Rebal.", "Rebal.+", "Water"),
+         ["The original game<1>s levels, skills, spells and enemies, with any party size.",
+          "The original game with other levels, spell lists, MP costs, damage limits and monster stats. "
+          "Up to four members, with one vocation each.",
+          "Rebal. with up to six members and second vocations. Bosses get extra HP and turns based on party "
+          "size. Sages pay 20% less MP, and some vocations can hold two weapons.",
+          "Water<1>s own levels, skill trees and passives, with ten new spells. Enemies get stronger with four or more "
+          "members."]))),
     "fr": ("Choisir les r<'e>glages",
            "Vous pouvez changer ces r<'e>glages <`a> tout moment dans Modificateurs, au menu Divers.", (
         ("Combat", "Vitesse des combats", SPEEDS,
@@ -38,13 +39,14 @@ TEXT = {
          ["Vous marchez <`a> la vitesse normale."] + [f"Vous marchez {speed} plus vite." for speed in SPEEDS[1:]]),
         ("Messages", "Vitesse des messages", ("Normal", "Rapide", "Direct"),
          ["Le texte s<1>affiche <`a> cette vitesse quand on vous parle."] * 3),
-        ("Difficult<'e>", "Difficult<'e>", ("Origine", "<'E>quilibr<'e>", "Water<1>s"),
-         ["Les ennemis gardent leurs stats d<1>origine, quelle que soit la taille du groupe.",
-          "Vocations r<'e><'e>quilibr<'e>es. Les boss ont plus de PV et de tours selon la taille du groupe, sans "
-          "frapper plus fort que dans l<1>original. Les troubadours apprennent des sorts de soutien, les paladins "
-          "prot<`e>gent mieux le groupe, et certaines vocations peuvent tenir deux armes.",
-          "Les ennemis sont plus forts d<`e>s quatre h<'e>ros. <`A> six, les boss ont 2.5x les PV et 2x l<1>attaque "
-          "et la d<'e>fense. Les autres monstres ont 1.5x les PV, 1.4x l<1>attaque et 1.25x la d<'e>fense."]))),
+        ("Difficult<'e>", "Difficult<'e>", ("Origine", "<'E>quil.", "<'E>quil.+", "Water"),
+         ["Les niveaux, comp<'e>tences, sorts et ennemis du jeu original, quelle que soit la taille du groupe.",
+          "Le jeu original avec d<1>autres niveaux, sorts, co<^u>ts en PM et stats de monstres. Quatre h<'e>ros au "
+          "plus, avec une seule vocation.",
+          "<'E>quil. avec six h<'e>ros au plus et une seconde vocation. Les boss ont plus de PV et de tours selon "
+          "le groupe. Les sages paient 20% de PM en moins, et certaines vocations peuvent tenir deux armes.",
+          "Les niveaux, comp<'e>tences et passifs de Water, avec dix nouveaux sorts. Les ennemis sont plus forts "
+          "d<`e>s quatre h<'e>ros."]))),
 }
 LINE = 13
 # The descriptions have their own layer: tiles from the left edge, how far down the first line is, and how far
@@ -274,7 +276,7 @@ class Pages:
             row[184:184 + 16 * number] = [DONE if colour == FAINT else colour for colour in row[184:184 + 16 * number]]
         screen.put(self.tabs[number], 184 + 16 * number, 8)
         screen.write(self.serif, heading, 128, 40, WHITE, 1)
-        wide = 36 if len(choices) == 5 else 64
+        wide = {3: 64, 4: 48, 5: 36}[len(choices)]
         x, y = 128 - (wide * len(choices) + 6 * (len(choices) - 1)) // 2, 60
         for n, choice in enumerate(choices):
             screen.fill(x, y, wide, 16, KEY)
@@ -405,7 +407,7 @@ def _file(pages):
                          for one, behind in ((top, 0), (bottom, BODY)))
     # The descriptions go into two gaps. For each choice there's where its description is, and in the lowest three
     # bits how many lines it has. The layer's tiles are in order, and new_game153.c draws them from the bits.
-    gaps, places, about = [[0x0600A300, 0x0600C000, b""], [0x0620D800, 0x0620E800, b""]], {}, {}
+    gaps, places, about = [[0x0600A400, 0x0600C000, b""], [0x0620D800, 0x0620E800, b""]], {}, {}
     texts = {state: pages.about(*state) for state in states}
     for count, bits in sorted(set(texts.values()), key=lambda text: (-len(text[1]), text)):
         gap = next(gap for gap in gaps if gap[0] + len(gap[2]) + len(bits) <= gap[1])
@@ -415,11 +417,11 @@ def _file(pages):
     layer = [ABOUT_TILE - 1] * 0x3D0
     for at in range(ABOUT_WIDE * ABOUT_ROWS):
         layer[at // ABOUT_WIDE * 32 + at % ABOUT_WIDE] = ABOUT_TILE + at | white << 12
-    layer = struct.pack("<976H17I", *layer, *(places[texts[state]] for state in states),
+    layer = struct.pack("<976H18I", *layer, *(places[texts[state]] for state in states),
                         bottom.palettes[white].index(WHITE) + 1)
     blank = 0x06210000 + 32 * (ABOUT_TILE - 1)
     # Where each part goes, and how much fits there. All of this is free while the creator is open.
-    parts = ((0x06004000, 0x4000, top_tiles[:512 * 32]), (0x06008800, 0x1B00, top_tiles[512 * 32:]),
+    parts = ((0x06004000, 0x4000, top_tiles[:512 * 32]), (0x06008800, 0x1C00, top_tiles[512 * 32:]),
              (0x0600D000, 0x600, back), (0x0600D800, 0x600, head), (0x0600E000, 0x600, head),
              (0x06208000, 0x5000, sets[0]), (0x06211400, blank - 0x06211400, sets[1]), (blank, 32, bytes(32)),
              (0x0620D000, 0x800, layer), *((at, end - at, data) for at, end, data in gaps),
