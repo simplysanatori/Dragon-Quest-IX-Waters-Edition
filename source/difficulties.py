@@ -504,10 +504,11 @@ def apply(source, clean, zig, work, mod, language):
         table[number].compressedSize = ovs[number].compressedSize
     rom.arm9OverlayTable = mod.ndspy.code.saveOverlayTable(table)
 
-    # Joining at Patty's place: full with six members, or with four
+    # Joining at Patty's place: full with six members, or with four. The game's number here only has the members in the
+    # first four places when there are four or fewer, so for that the order's own number counts.
     code_at, = (n for n in range(0x023DFBA0, 0x023DFC00, 4) if arm9[n - extension:][:8] == asm("cmp r0,#6; bx lr", n))
-    here = step("push {r1}; mov r1,#0x27C0000; orr r1,r1,#0xFF00; ldrb r1,[r1,#0xC7]; cmp r1,#5; moveq r1,#4; movne r1,#6; "
-                "cmp r0,r1; pop {r1}; bx lr")
+    here = step("push {r1}; mov r1,#0x27C0000; orr r1,r1,#0xFF00; ldrb r1,[r1,#0xC7]; cmp r1,#5; bne other; "
+                "ldrb r1,[r12,#7]; cmp r1,#1; ldrbeq r0,[r12,#6]; cmp r0,#4; pop {r1}; bx lr; other: cmp r0,#6; pop {r1}; bx lr")
     patch_in("extension", code_at, "cmp r0,#6", f"b {here}")
 
     # Reading a save

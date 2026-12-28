@@ -25,7 +25,7 @@ TEXT = {
          ["This is how fast text appears when people talk to you."] * 3),
         ("Difficulty", "Difficulty", ("Original", "Rebal.", "Rebal.+", "Water"),
          ["The original game<1>s levels, skills, spells and enemies, with any party size.",
-          "The original game with other levels, spell lists, MP costs, damage limits and monster stats. "
+          "The original game with other levels, spell lists, MP costs, damage limits and enemy stats. "
           "Up to four members, with one vocation each.",
           "Rebal. with up to six members and second vocations. Bosses get extra HP and turns based on party "
           "size. Sages pay 20% less MP, and some vocations can hold two weapons.",
@@ -42,7 +42,7 @@ TEXT = {
          ["Le texte s<1>affiche <`a> cette vitesse quand on vous parle."] * 3),
         ("Difficult<'e>", "Difficult<'e>", ("Origine", "<'E>quil.", "<'E>quil.+", "Water"),
          ["Les niveaux, comp<'e>tences, sorts et ennemis du jeu original, quelle que soit la taille du groupe.",
-          "Le jeu original avec d<1>autres niveaux, sorts, co<^u>ts en PM et stats de monstres. Quatre h<'e>ros au "
+          "Le jeu original avec d<1>autres niveaux, sorts, co<^u>ts en PM et stats d<1>ennemis. Quatre h<'e>ros au "
           "plus, avec une seule vocation.",
           "<'E>quil. avec six h<'e>ros au plus et une seconde vocation. Les boss ont plus de PV et de tours selon "
           "le groupe. Les sages paient 20% de PM en moins, et certaines vocations peuvent tenir deux armes.",
