@@ -5,10 +5,12 @@ import os
 import struct
 import subprocess
 
+import left_hand
 from modifiers import LOADER, _section
-from rebalance import CODE_END, STEPS_END
+from rebalance import CODE_END, STEPS_END, expand
 
 MODELS, HEAP_END = 0x026FA000, 0x02700000    # The last 24 KB of the extra memory
+MOVEMENT = 0x026FE010                       # Behind the six models
 SCREEN, STATUS = 5, 4                       # The overlays of the Equip and Attributes screens
 OLD, OLD_END = 0x027B20F8, 0x027B2454       # Drew the EXP bars after a battle, until Build 108 replaced it
 NO_SHIELD = 0x5200                          # All weapons have a lower number than this, all shields a higher one
@@ -81,7 +83,7 @@ def _build(zig, work, source, names, start, at, screen, status):
         "-ffreestanding", "-fno-stack-protector", "-fno-unwind-tables", "-fno-asynchronous-unwind-tables",
         "-fno-jump-tables", "-Wall", "-Wextra", "-Werror", "-c", source, "-o", folder / "two.o")
     values = "".join(f"{name} = {value:#x};\n" for name, value in names.items())
-    api = "twice second model tidy grid equip mixed tabs names strength compared worn price order hand back".split()
+    api = "twice second model tidy grid equip mixed tabs names strength compared worn price order hand back both".split()
     (folder / "two.ld").write_text(f"""{values}SECTIONS {{
   . = {screen:#x}; .screen : {{ {' '.join(f'LONG({name})' for name in api)} *(.screen .screen.data) *(.text .text.*) *(.rodata .rodata.*) . = ALIGN(4); }}
   . = {at:#x}; .other : {{ *(.other) *(.other.data) . = ALIGN(4); }}
@@ -104,7 +106,7 @@ def apply(source, zig, work, mod, rebalanced, other, start, at):
     asm, rom = mod.asm, mod.ndspy.rom.NintendoDSRom.fromFile(str(source))
     arm9, ovs = bytearray(rom.arm9), rom.loadArm9Overlays()
     fight, screen, action = (bytearray(ovs[number].data) for number in (0, SCREEN, 24))
-    field, person = bytearray(ovs[17].data), bytearray(ovs[23].data)
+    field, person, show = (bytearray(ovs[number].data) for number in (17, 23, 25))
     resident, main = LOADER - _section(arm9, LOADER), 0x02000000
     status = bytearray(ovs[STATUS].data)
     screen += bytes(-len(screen) % 4)
@@ -174,6 +176,14 @@ def apply(source, zig, work, mod, rebalanced, other, start, at):
     small += asm("ldr r10,[r8,r9,lsl #2]; cmp r9,#9; bxne lr; ldrh r0,[sp,#0x1c]; cmp r0,#0xc600; ldreq r10,[r8,#0x20]; bxeq lr; "
                  f"ldr r0,[pc,#16]; ldr r0,[r0]; ldr r1,[pc,#12]; cmp r0,r1; ldreq r10,[r8,#0x20]; bx lr; .word 0x021555C0; .word {hook:#x}",
                  steps["room"])
+    # The movement of someone's attack is loaded each time. With two weapons, the one for two cuts is ours.
+    movement, size, place, word = left_hand.archive(rom, mod.ndspy)
+    steps["cuts"] = MOVEMENT + len(movement)
+    movement += asm(f"push {{r0-r3,r12,lr}}; ldr r2,[r1,#4]; ldr r2,[r2,#{place}]; ldr r3,[pc,#56]; cmp r2,r3; bne other; "
+                    f"ldr r0,[r0,#0x150]; cmp r0,#0; beq other; blx {to['both']}; cmp r0,#0; beq other; ldr r1,[sp,#4]; "
+                    f"ldr r2,[pc,#20]; str r2,[r1,#4]; ldr r2,[pc,#16]; str r2,[r1,#8]; other: pop {{r0-r3,r12,lr}}; b 0x02036814; "
+                    f".word {int.from_bytes(word, 'little')}; .word {MOVEMENT}; .word {size}", steps["cuts"])
+    assert MOVEMENT + len(movement) <= HEAP_END
     room = [start + len(code) - CODE_END, at + len(small) - STEPS_END, OLD + len(old) - OLD_END]
     assert max(room) <= 0, room
     arm9[start - resident:start - resident + len(code)] = code
@@ -183,7 +193,7 @@ def apply(source, zig, work, mod, rebalanced, other, start, at):
 
     where = {"main": (arm9, main), "resident": (arm9, resident), "fight": (fight, ovs[0].ramAddress),
              "screen": (screen, ovs[SCREEN].ramAddress), "status": (status, ovs[STATUS].ramAddress),
-             "action": (action, ovs[24].ramAddress),
+             "action": (action, ovs[24].ramAddress), "show": (show, ovs[25].ramAddress),
              "field": (field, ovs[17].ramAddress), "person": (person, ovs[23].ramAddress),
              "extra": (arm9, 0x023D6000 - _section(arm9, 0x023D6000))}
 
@@ -210,6 +220,7 @@ def apply(source, zig, work, mod, rebalanced, other, start, at):
     patch("action", 0x021EBE88, "ldr r0,[sp,#0x84]", f"bl {steps['hand']}")
     patch("action", 0x021ED110, "cmp r8,#3", f"bl {steps['back']}")
     patch("action", 0x021EC6EC, "bl 0x02074958", f"bl {steps['order']}")
+    patch("show", 0x021E2734, "bl 0x02036814", f"bl {steps['cuts']}")
     patch("resident", 0x027C6C84, f"blx {other['refresh']}", f"blx {to['tidy']}")
     patch("resident", 0x027C8264, f"blx {other['damage']}", f"bl {steps['second']}")
     patch("field", 0x021B3B88, "bl 0x02032698", f"bl {steps['model']}")
@@ -234,10 +245,11 @@ def apply(source, zig, work, mod, rebalanced, other, start, at):
         patch("status", place, "bl 0x0215ef14", f"blx {to['names']}")
 
     ovs[SCREEN].ramSize, ovs[STATUS].ramSize = len(screen), len(status)
-    for number, data in ((0, fight), (STATUS, status), (SCREEN, screen), (17, field), (23, person), (24, action)):
+    for number, data in ((0, fight), (STATUS, status), (SCREEN, screen), (17, field), (23, person), (24, action), (25, show)):
         ovs[number].data = bytes(data)
         rom.files[ovs[number].fileID] = ovs[number].save(compress=ovs[number].compressed)
     rom.arm9OverlayTable = mod.ndspy.code.saveOverlayTable(ovs)
+    expand(arm9, MOVEMENT, movement, 0)
     rom.arm9 = bytes(arm9)
     rom.saveToFile(str(source))
     return room, len(more), to

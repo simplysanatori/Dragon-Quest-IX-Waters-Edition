@@ -2,7 +2,8 @@
  *
  * The second weapon goes in the shield's place. With the Rebalanced difficulty it hits too, for about half, and its own Attack counts for that hit only.
  * Each weapon also does its own thing: a Falcon blade hits twice in either hand, and poison or more damage to dragons
- * only comes with the hits of the weapon that has it.
+ * only comes with the hits of the weapon that has it. With two swords or knives the second cut is with the left hand,
+ * see left_hand.py.
  *
  * Which kinds and who is close to DQ11, where both weapons are also of the same kind: swords and knives for
  * Thieves, Gladiators and Minstrels, axes for Gladiators, boomerangs for Thieves, wands for Priests and Sages.
@@ -70,7 +71,7 @@ RESIDENT static u32 pair(u32 p){    /* The kind of their main weapon, if they ca
     u32 own=(first<13?1<<first:0)|(second<13?1<<second:0),main=kind(H(p,WEAPON+ID));
     return main&own?main:0;
 }
-RESIDENT static u32 both(u32 p){u32 main=pair(p);return main&&main==kind(H(p,SHIELD+ID))&&on();}
+RESIDENT u32 both(u32 p){u32 main=pair(p);return main&&main==kind(H(p,SHIELD+ID))&&on();}
 /* A Paladin with a shield: they can hold another one instead of a weapon. */
 OLD static u32 tank(u32 p){
     return p&&(W(p,0x950)==PALADIN||B(p,0x193)==0xd0+PALADIN)&&shield(H(p,SHIELD+ID))&&on();
