@@ -31,6 +31,7 @@ typedef unsigned int u32;
 #define RESIDENT __attribute__((noinline,used,section(".resident")))
 #define OTHER __attribute__((noinline,used,section(".other")))      /* Behind the small steps */
 #define OLD __attribute__((noinline,used,section(".old")))          /* In the place of the old EXP bar */
+#define OTHER_DATA __attribute__((section(".other.data")))
 #define SCREEN __attribute__((used,section(".screen")))
 #define STATUS __attribute__((used,section(".status")))    /* The Attributes screen's overlay */
 #define HERE __attribute__((section(".status.tables")))
@@ -53,16 +54,18 @@ RESIDENT static u32 on(void){return FN(far(rebalanced),void)();}
 RESIDENT static u32 game(void){return FN(0x200f398,void)();}
 RESIDENT static u32 actor(u32 id){return FN(0x200fe78,u32,u32)(game(),id);}
 RESIDENT static u32 bag(void){return FN(0x2010838,u32)(game())+0x1d4;}
-/* What a weapon is here, as the vocations that can use two of them, and 0 for the other kinds. No two kinds are for
- * the same vocations, so this also tells if two weapons are of the same kind: hammers have one more bit than axes. Each
- * has its own hundred numbers. */
+/* The kinds of weapons, in the order of their numbers: each has its own hundred. `who` are the vocations that can use two
+ * of them. `mastered` is what 100 points in that weapon's skill give: with that, everyone can, whatever their vocation.
+ * Both are 0 for spears, staves and bows, which take both hands. */
+enum {KNIFE=11,HAMMER};
+OTHER_DATA static const struct {u16 who;u8 mastered;} pairs[]={{0,0},
+    {1<<THIEF|1<<GLADIATOR|1<<MINSTREL,9},{1<<MINSTREL|1<<LUMINARY,130},{1<<GLADIATOR,185},     /* Sword, fan, axe */
+    {0,97},{1<<PRIEST|1<<SAGE,64},{0,0},{0,0},                                                  /* Whip, wand, spear, staff */
+    {1<<THIEF|1<<RANGER|1<<LUMINARY,251},{0,119},{0,0},                                         /* Boomerang, claws, bow */
+    {1<<THIEF|1<<GLADIATOR|1<<MINSTREL|1<<LUMINARY,31},{1<<GLADIATOR,196}};                     /* Knife, hammer */
 OTHER static u32 kind(u32 id){
-    __attribute__((section(".other.data"))) static const u16 who[8]={
-        1<<THIEF|1<<GLADIATOR|1<<MINSTREL,1<<MINSTREL|1<<LUMINARY,1<<GLADIATOR,0,    /* Sword, fan, axe, whip */
-        1<<PRIEST|1<<SAGE,0,0,1<<THIEF|1<<RANGER|1<<LUMINARY};                      /* Wand, spear, staff, boomerang */
     u32 n=id-SWORDS;
-    if(id-HAMMERS<50)return 1<<GLADIATOR|1<<13;
-    return id-KNIVES<50?1<<THIEF|1<<GLADIATOR|1<<MINSTREL|1<<LUMINARY:n<800?who[n*41>>12]:0;
+    return id-KNIVES<50?KNIFE:id-HAMMERS<50?HAMMER:n<1000?(n*41>>12)+1:0;
 }
 /* The number of the picture for their main weapon or the shield's place: 0 for a sword, 12 for a shield */
 enum {SHIELD_ART=12};
@@ -72,8 +75,8 @@ OLD static u32 look(u32 p,u32 place){
 }
 RESIDENT static u32 pair(u32 p){    /* The kind of their main weapon, if they can use two */
     u32 first=W(p,0x950),second=B(p,0x193)-0xd0;
-    u32 own=(first<13?1<<first:0)|(second<13?1<<second:0),main=kind(H(p,WEAPON+ID));
-    return main&own?main:0;
+    u32 own=(first<13?1<<first:0)|(second<13?1<<second:0),main=kind(H(p,WEAPON+ID)),row=pairs[main].mastered;
+    return pairs[main].who&own||(row&&FN(0x2083b10,u32,u32)(p,row))?main:0;
 }
 RESIDENT u32 both(u32 p){u32 main=pair(p);return main&&main==kind(H(p,SHIELD+ID))&&on();}
 /* A Paladin with a shield: they can hold another one instead of a weapon. */
