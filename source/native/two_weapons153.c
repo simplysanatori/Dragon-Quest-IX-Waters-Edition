@@ -1,16 +1,18 @@
 /* Two weapons of the same kind, or two shields, Build 153 by @simplysanatori.
  *
- * The second weapon goes in the shield's place. With the Rebalanced difficulty it hits too, for about half, and its own Attack counts for that hit only.
+ * The second weapon goes in the shield's place. With the Rebalanced+ difficulty it hits too, for about half, and its own
+ * Attack counts for that hit only.
  * Each weapon also does its own thing: a Falcon blade hits twice in either hand, and poison or more damage to dragons
  * only comes with the hits of the weapon that has it. With two swords or knives the second cut is with the left hand,
  * see left_hand.py.
  *
  * Which kinds and who is close to DQ11, where both weapons are also of the same kind: swords and knives for
  * Thieves, Gladiators and Minstrels, axes for Gladiators, boomerangs for Thieves, wands for Priests and Sages.
- * Here also knives for Luminaries, fans for Minstrels and Luminaries, and boomerangs for Rangers. It can be
- * either of someone's two vocations, and the other one can be what lets them use the weapon.
+ * Here also knives for Luminaries, fans for Minstrels and Luminaries, boomerangs for Rangers and Luminaries, and
+ * hammers for Gladiators. It can be either of someone's two vocations, and the other one can be what lets them use
+ * the weapon.
  *
- * Paladins can hold a second shield in the weapon's place, only with the Rebalanced difficulty. Both count for
+ * Paladins can hold a second shield in the weapon's place, only with the Rebalanced+ difficulty. Both count for
  * Defence and blocking, their shield skills give twice the Block Chance, and without a weapon their normal hits are
  * weak. Their Blockenspiel uses Defence instead of Attack: three quarters of a hit, and a full one with two shields.
  *
@@ -38,7 +40,7 @@ extern u8 rebalanced[],refresh[],damage[];    /* Of the other parts of Build 153
 static inline u32 far(const void *p){__asm__("":"+l"(p));return (u32)p;}
 /* Someone's data: their weapon, the shield's place, and those two items */
 enum {PRIEST=2,THIEF=5,MINSTREL=6,GLADIATOR=7,PALADIN=9,SAGE=10,LUMINARY=11,RANGER=12};
-enum {KNIVES=19050,SWORDS=20000,SHIELDS_START=20992,WEAPON=0x294,SHIELD=0x2b4,ID=0x18};
+enum {KNIVES=19050,HAMMERS=19150,SWORDS=20000,SHIELDS_START=20992,WEAPON=0x294,SHIELD=0x2b4,ID=0x18};
 /* The Equip screen: which tab, its page, how many pages each tab has, and the 16 places of the list */
 enum {TAB=0x3dbc,PAGE=0x3dbd,PAGES=0x3df4,LIST=0x2e70,SHIELDS=1};
 /* What it still has to draw, and the next picture of the list when that's one of those things */
@@ -52,12 +54,14 @@ RESIDENT static u32 game(void){return FN(0x200f398,void)();}
 RESIDENT static u32 actor(u32 id){return FN(0x200fe78,u32,u32)(game(),id);}
 RESIDENT static u32 bag(void){return FN(0x2010838,u32)(game())+0x1d4;}
 /* What a weapon is here, as the vocations that can use two of them, and 0 for the other kinds. No two kinds are for
- * the same vocations, so this also tells if two weapons are of the same kind. Each has its own hundred numbers. */
+ * the same vocations, so this also tells if two weapons are of the same kind: hammers have one more bit than axes. Each
+ * has its own hundred numbers. */
 OTHER static u32 kind(u32 id){
     __attribute__((section(".other.data"))) static const u16 who[8]={
         1<<THIEF|1<<GLADIATOR|1<<MINSTREL,1<<MINSTREL|1<<LUMINARY,1<<GLADIATOR,0,    /* Sword, fan, axe, whip */
-        1<<PRIEST|1<<SAGE,0,0,1<<THIEF|1<<RANGER};                                   /* Wand, spear, staff, boomerang */
+        1<<PRIEST|1<<SAGE,0,0,1<<THIEF|1<<RANGER|1<<LUMINARY};                      /* Wand, spear, staff, boomerang */
     u32 n=id-SWORDS;
+    if(id-HAMMERS<50)return 1<<GLADIATOR|1<<13;
     return id-KNIVES<50?1<<THIEF|1<<GLADIATOR|1<<MINSTREL|1<<LUMINARY:n<800?who[n*41>>12]:0;
 }
 /* The number of the picture for their main weapon or the shield's place: 0 for a sword, 12 for a shield */
