@@ -5,6 +5,7 @@
  * They sometimes act once more in a round, more often with a bigger party and with every member who has a second
  * vocation.
  * They think a bit more too, see choose(), and difficulties.py puts most of them on the game's highest AI level.
+ * So do allies on tactics, see finish() and raise().
  *
  * The passives start from Water's (combat79.inc), which still run for Rebalanced+, and change these:
  *   Warrior            also takes some hits for an ally in danger
@@ -120,6 +121,20 @@ USED void chosen(u32 a,u32 id){
     if(stops(a))loud=2;
 }
 USED void next(void){swung=other=0;if(loud)loud--;}
+/* Allies on tactics give every move points: for each enemy the share of its HP they expect to take, up to 100. Knocking
+ * one out counts 30 more. */
+USED u32 finish(u32 total,u32 share,u32 damage,u32 foe){
+    if(rebalanced()&&damage>=FN(0x200c670,u32)(H(W(foe,0x138),0)))share=FN(0x200b9bc,u32,u32)(share,0x41f00000);
+    return FN(0x200b9bc,u32,u32)(total,share);
+}
+/* In the original they only raise a stat that isn't raised yet. Against a boss they also go for the second and last
+ * stage of Attack (17) and Defence (18). */
+USED u32 raise(u32 wanted,u32 a,u32 effect){
+    u32 i=192,state=W(a,0x138);
+    if(!wanted&&effect-17<2&&(W(state,0x58)>>(effect-17)*3&7)==1&&H(state,effect==17?8:10)<999)
+        for(;i<200;i++)if(boss(i))return 1;
+    return wanted;
+}
 /* What a move's damage is worked out from. Water's has a list of rows, and the game's own numbers count for all others:
  * the move, how much of six stats counts (the fourth is Magical Might), from and to how much of them, the damage
  * there, and 0 for the game's numbers after all. */
@@ -229,4 +244,4 @@ end:
 
 USED __attribute__((section(".start"))) static const u32 header[]={
     (u32)rates,(u32)turns,(u32)protection,(u32)spell_list,(u32)refresh,(u32)targets,(u32)damage,
-    (u32)cover,(u32)critical,(u32)ailment,(u32)row,(u32)choose,(u32)chosen,(u32)next};
+    (u32)cover,(u32)critical,(u32)ailment,(u32)row,(u32)choose,(u32)chosen,(u32)next,(u32)finish,(u32)raise};

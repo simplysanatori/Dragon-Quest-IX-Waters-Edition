@@ -14,7 +14,7 @@ STEPS, STEPS_END = 0x027B1AF4, 0x027B1EE4   # In the place of an old damage func
 RATES = 0x023D2028                          # How much stronger enemies get, from Build 85
 LEVELS, GROWTH = 0x023D1000, 0x023D3000     # Two more parts of the ARM9 file with their own address
 SHARE = 0x027B16B0                          # Water's healing for a second ally, with the amounts on the stack
-API = "rates turns protection spell_list refresh targets damage cover critical ailment row choose chosen next".split()
+API = "rates turns protection spell_list refresh targets damage cover critical ailment row choose chosen next finish raise".split()
 
 
 def expand(arm9, address, code, size):
@@ -79,6 +79,8 @@ def apply(source, zig, work, mod, rebalanced):
             moveq r0,#0; bxeq lr; b {ENEMY_RULE}""",
         "chosen": f"push {{r1-r3,r12,lr}}; mov r0,r7; ldr r1,[sp,#28]; blx {to['chosen']}; ldr r0,[r7,#0x18]; pop {{r1-r3,r12,pc}}",
         "next": f"push {{r0-r3,r12,lr}}; blx {to['next']}; mov r6,#0; pop {{r0-r3,r12,pc}}",
+        "finish": f"push {{r2,r3,r12,lr}}; ldr r2,[r7,r4,lsl #2]; add r3,r10,r4,lsl #2; ldr r3,[r3,#0x7c]; blx {to['finish']}; pop {{r2,r3,r12,pc}}",
+        "raise": f"push {{r1-r3,r12,lr}}; ldr r0,[sp,#24]; mov r1,r7; mov r2,r9; blx {to['raise']}; pop {{r1-r3,r12,pc}}",
     }.items():
         more[name] = CODE + len(code)
         code += asm(text, more[name])
@@ -128,6 +130,10 @@ def apply(source, zig, work, mod, rebalanced):
     patch("main", 0x0208A340, f"bl {ENEMY_RULE}", f"bl {more['choose']}")
     patch("main", 0x0208A350, "ldr r0,[r7,#0x18]", f"bl {more['chosen']}")
     patch("fight", 0x0215D5F4, "mov r6,#0", f"bl {more['next']}")
+
+    # What allies on tactics do
+    patch("action", 0x021F9C78, "bl 0x0200B9BC", f"bl {more['finish']}")
+    patch("action", 0x021FDDE8, "ldr r0,[sp,#4]", f"bl {more['raise']}")
 
     # Spells by level, and working out someone's stats again
     patch("levels", 0x023D1CD0, "ldr r4,[pc,#0x40]", f"bl {steps['learned']}")
