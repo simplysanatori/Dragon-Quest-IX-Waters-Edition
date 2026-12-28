@@ -458,7 +458,7 @@ def apply(source, clean, zig, work, mod, language):
     size = len(_build(zig, work, mod.NATIVE / "difficulty153.c", CODE, CODE)[0])
     code, to = _build(zig, work, mod.NATIVE / "difficulty153.c", CODE + size, CODE + size + 12)
     assert len(code) == size
-    code += asm(f"{old}; b 0x020D8BAC", CODE + size) + col([*LEAVE[language], *LEAVE["fr"]])
+    code += asm(f"{old}; b 0x020D8BAC", CODE + size) + col([*LEAVE["en" if language == "fr" else language], *LEAVE["fr"]])
     code += bytes(-len(code) % 4)
 
     def step(text):

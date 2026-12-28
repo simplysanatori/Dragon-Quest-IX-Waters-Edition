@@ -286,7 +286,7 @@ class Pages:
         rows = _picture(main, "cm_mainscr_chara", "cm_mainscr", "cm_mainscr_pltt")
         top = self.top = _Canvas(rows)
         letter = lambda colour: min(colour >> by & 31 for by in (0, 5, 10)) > 8
-        for x, y, wide, high in ((8, 4, 240, 16), (120, 40, 128, 136)):
+        for x, y, wide, high in ((8, 4, 240, 16), (116, 40, 132, 136)):
             for v in range(y, y + high):
                 row = rows[v]
                 top.rows[v][x:x + wide] = [row[min((other for other in range(x, x + wide) if not letter(row[other])),
