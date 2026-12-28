@@ -509,11 +509,14 @@ def apply(source, clean, zig, work, mod, language):
         taught[spell >> 3] |= 1 << (spell & 7)
     numbers = {letter: _numbers(part["actdt_a.gp2"]) for letter, part in {**files, "w": both[1]}.items()}
     changed = sorted(key for key in numbers["w"] if len({part[key] for part in numbers.values()}) > 1)
+    notices = col([*LEAVE["en" if language == "fr" else language], *LEAVE["fr"]])    # Behind the tables
+    notices += bytes(-len(notices) % 4)
+    words = DATA + ROOM - len(notices)
     for letter in FOLDERS + "w":
         folder = dict(files.get(letter, {}))
         folder["memory.bin"] = _memory(trees[letter], weapons[letter], spells[letter], bytes(taught),
                                        [(*key, numbers[letter][key]) for key in changed])
-        assert len(folder["memory.bin"]) < ROOM - 64
+        assert len(folder["memory.bin"]) + 16 <= words - DATA, len(folder["memory.bin"])
         folder["growth.bin"] = _growth(files.get(letter, both[1]))
         assert letter != "w" or folder["growth.bin"] == bytes(arm9[0x027BC000 - resident:][:len(folder["growth.bin"])])
         rom.filenames["water"].folders.append((letter, mod.ndspy.fnt.Folder(files=sorted(folder), firstID=len(rom.files))))
@@ -521,11 +524,10 @@ def apply(source, clean, zig, work, mod, language):
 
     # The code, and one gate for each place. The game's own way to open a file starts with two instructions of the old one.
     old = "push {r4-r6,lr}; mov r6,r2"
-    size = len(_build(zig, work, mod.NATIVE / "difficulty153.c", CODE, CODE)[0])
-    code, to = _build(zig, work, mod.NATIVE / "difficulty153.c", CODE + size, CODE + size + 12)
+    size = len(_build(zig, work, mod.NATIVE / "difficulty153.c", CODE, words)[0])
+    code, to = _build(zig, work, mod.NATIVE / "difficulty153.c", CODE + size, words)
     assert len(code) == size
-    code += asm(f"{old}; b 0x020D8BAC", CODE + size) + col([*LEAVE["en" if language == "fr" else language], *LEAVE["fr"]])
-    code += bytes(-len(code) % 4)
+    code += asm(f"{old}; b 0x020D8BAC", CODE + size)
 
     def step(text):
         nonlocal code
@@ -594,7 +596,7 @@ def apply(source, clean, zig, work, mod, language):
 
     assert len(code) <= ROOM, len(code)
     expand(arm9, CODE, code, 0)
-    expand(arm9, DATA, b"", ROOM)
+    expand(arm9, DATA, bytes(words - DATA) + notices, 0)
     rom.arm9 = bytes(arm9)
     rom.saveToFile(str(source))
     return to

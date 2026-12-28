@@ -88,16 +88,23 @@ static void learn(u32 p,const u8 *list,u32 all){
         if(s[2]<=level&&(*s==first||*s==second||(all&&(level>1||H(p,BEEN)>>*s&1))))B(p,SPELLS+(s[1]>>3))|=1<<(s[1]&7);
     }
 }
-/* What their vocations can't use any more goes in the bag. two_weapons153.c looks after a second weapon or shield. */
-static void drop(u32 id,u32 p){
-    static const u8 slots[8]={8,9,0,1,7,5,6,10};    /* Weapon, shield and the rest, in the game's order */
-    if(!online())for(u32 i=0;i<8;i++){
-        u32 at=p+0x194+32*slots[i],item=H(at,0x18),kind=B(at,8)&15;
-        if((i<2?kind==i:kind>1)&&FN(0x20dd4d4,u32,u32)(id,at)&3){
-            FN(0x2083748,u32,u32)(p,i);
-            FN(0x207c388,u32,u32,u32,u32)(FN(0x2010838,u32)(game())+0x1d4,item,1,i);
-        }
+static u32 data(void){return FN(0x2010838,u32)(game());}
+/* What their vocations can't use any more goes in the bag, or stays on while the bag is full of it: 99 is all the game
+ * keeps. two_weapons153.c looks after a second weapon or shield. Returns 0 for someone who wears nothing (yet). */
+static u32 drop(u32 id,u32 p){
+    u32 worn=0,bag=data()+0x1d4;
+    for(u32 i=0,slots=0xa6571098;i<8;i++,slots>>=4){    /* Weapon, shield and the rest, in the game's order */
+        u32 at=p+0x194+32*(slots&15),kind=B(at,8)&15;
+        int item=(short)H(at,0x18),has;
+        if(item<0)continue;
+        worn=1;
+        if((i<2?kind!=i:kind<2)||!(FN(0x20dd4d4,u32,u32)(id,at)&3)||online())continue;
+        has=FN(0x207cab4,u32,int,u32)(bag,item,i);
+        if(has>=0&&B(W(bag,0xbf0+4*i),has)>98)continue;
+        FN(0x2083748,u32,u32)(p,i);
+        FN(0x207c388,u32,int,u32,u32)(bag,item,1,i);
     }
+    return worn;
 }
 /* Someone's stats are worked out again: a second vocation that Rebalanced hides, and the spells they know. Like in the
  * original game, spells stay with their vocation. Only Water's lets someone keep them. */
@@ -108,7 +115,7 @@ USED void person(u32 p){
         if(v-VISIBLE==W(p,FIRST))B(p,SECOND)=0;
         settle();
         u32 who=p==joined?actor(H(p,ID)):0;    /* The difficulty may have changed while they were at Patty's */
-        if(who&&W(who,0x150)==p&&(short)H(p,WEAPON+0x18)>0){joined=0;drop(H(p,ID),p);}
+        if(who&&W(who,0x150)==p&&drop(H(p,ID),p))joined=0;
         if(applied&&(mode||again)){
             for(u32 i=0;i<9;i++)B(p,SPELLS+i)&=~memory.taught[i];
             learn(p,memory.spells,0);
@@ -125,7 +132,6 @@ static u32 others(void){
     u32 n=B(PARTY,COUNT);
     return which()==REBALANCED&&!online()&&n-5<2?n-4:0;
 }
-static u32 data(void){return FN(0x2010838,u32)(game());}
 /* Patty's list and the save have room for 13, with everyone in the first four places. */
 static u32 room(void){return B(data(),STORED)+B(data(),NATIVE)+others()<14;}
 /* What the Modifiers menu says about the choice while it would send someone away */
