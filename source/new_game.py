@@ -25,8 +25,8 @@ TEXT = {
         ("Difficulty", "Difficulty", ("Original", "Rebalanced", "Water<1>s"),
          ["Enemies keep their original stats, with any party size.",
           "Vocations are rebalanced. Bosses get extra HP and turns based on party size, but don<1>t hit harder than "
-          "in the original. Minstrels learn buff spells, Paladins protect the party better, and two knives or two "
-          "fans can be used at once.",
+          "in the original. Minstrels learn buff spells, Paladins protect the party better, and some "
+          "vocations can hold two swords, knives or fans.",
           "Enemies get stronger with four or more members. With six, bosses have 2.5x the HP and 2x the Attack and "
           "Defence. Other monsters have 1.5x the HP, 1.4x the Attack and 1.25x the Defence."]))),
     "fr": ("Choisir les r<'e>glages",
@@ -42,7 +42,8 @@ TEXT = {
          ["Les ennemis gardent leurs stats d<1>origine, quelle que soit la taille du groupe.",
           "Vocations r<'e><'e>quilibr<'e>es. Les boss ont plus de PV et de tours selon la taille du groupe, sans "
           "frapper plus fort que dans l<1>original. Les troubadours apprennent des sorts de soutien, les paladins "
-          "prot<`e>gent mieux le groupe, et on peut tenir deux couteaux ou deux <'e>ventails.",
+          "prot<`e>gent mieux le groupe, et certaines vocations peuvent tenir deux "
+          "<'e>p<'e>es, poignards ou <'e>ventails.",
           "Les ennemis sont plus forts d<`e>s quatre h<'e>ros. <`A> six, les boss ont 2.5x les PV et 2x l<1>attaque "
           "et la d<'e>fense. Les autres monstres ont 1.5x les PV, 1.4x l<1>attaque et 1.25x la d<'e>fense."]))),
 }

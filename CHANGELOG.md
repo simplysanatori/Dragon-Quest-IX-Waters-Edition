@@ -148,6 +148,10 @@
 
 | Build | Changes |
 | --- | --- |
+| 153 | A new game asks how fast battles, walking and messages should be, and how hard the game should be, right after the character’s name. All of it can be changed later in Modifiers. |
+| 153 | Difficulty in Modifiers has three choices: Original, Rebalanced and Water’s. Water’s is what was Auto, and older saves stay on it. Hard is part of Water’s now. |
+| 153 | Rebalanced: with four or more members, bosses have more HP, Defence and Agility but keep their original Attack. They sometimes get one more turn, more often with a bigger party and with every member who has a second vocation. Minstrels learn Buff, Acceleratle, Kabuff, Magic Barrier, Oomph and Insulatle, and their buffs for one ally also reach a second one. While someone’s Attack is raised, their spells and skills with their own damage also do 10% or 20% more. Persecutter uses a Thief’s Deftness and Agility. While a Paladin lives, the party takes 15% less damage from area spells and breath attacks instead of 8%. [All numbers](#rebalanced) |
+| 153 | Rebalanced: two weapons at once. Thieves and Gladiators can hold two swords or two knives, Minstrels and Luminaries two fans or two knives. It works with either of someone’s two vocations. The Shield tab then also lists the weapons of the same kind, and its icon is a sword while one is equipped there. The second one goes in the shield’s place and hits too, with its own Attack and for half the damage at most. A save with a second one equipped doesn’t load in older versions, so take it off before going back. |
 | 152 | In battle, an ailment icon such as poison or sleep is centred under the name and the level is hidden, like in the original game. The vocation icons and the level come back once it’s cured. |
 | 151 | Up to 32 simultaneous quests with automatic support for existing saves. |
 | 150 | Integrated PR #28, PR #29, PR #32 & PR #34 (`@simplysanatori`): rotating small-card battle effect icons when they don’t all fit (`source/native/battle_icons150.c`), rebuilt Thumb `SELECT` page with effect icons, Magical Mending column, full scrolling names & Enemies tab (`source/native/effects151.c`, `source/battle_popup.py`), three new Modifiers Battle rows (`Effect Icons`, `Icon Turns`, `Effect Scrolling` in `source/modifiers.py`, `source/native/modifiers150.c`, `source/native/modifiers151.c`), 13 redrawn spell icon families (`source/spell_icons.py`), and remaining 220 redrawn 10×10 item list icons completing all 232 (`source/item_icons.py`). |
@@ -194,6 +198,8 @@
 
 ### Enemy balance
 
+These are the numbers of Water’s, the normal difficulty. [Rebalanced](#rebalanced) has its own, and Original leaves every enemy the way it was.
+
 **Difficulty adjusts to your party at the start of each battle.** In affected areas, enemies use their original stats against one to three party members. Four members get 15% of the Build 128 boost, five get 50%, and six get 100%. Scaling is automatic.
 
 - The game counts the hero and permanent party members taking part in the fight, including fallen allies. Story guests are excluded. Four permanent members plus a guest still use the four-member tier.
@@ -215,6 +221,34 @@
 Multipliers apply to the original values. Stats are rounded once and the game’s caps still apply. The spell column scales base damage for eligible spells. Final damage also depends on the target. Unlimited MP stays unlimited.
 
 **All eleven metal slime entries keep their original HP.** The new tiers leave loot rates and EXP multipliers unchanged. Metal slimes still give roughly **3× EXP** for the same party split, counting their higher base EXP and the individual battle multiplier.
+
+### Rebalanced
+
+Rebalanced is a choice under Difficulty in Modifiers. Bosses last longer and act more often with a bigger party, but they don’t hit harder than in the original.
+
+| Party size | Boss HP | Attack | Defence | Spell base | Agility | One more turn |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| 1–3 | ×1 | ×1 | ×1 | ×1 | ×1 | Never |
+| 4 | ×2.15 | ×1 | ×1.0375 | ×1 | ×1.045 | Never to every third round |
+| 5 | ×2.8 | ×1 | ×1.125 | ×1 | ×1.15 | Every third to every second round |
+| 6 | ×3.5 | ×1 | ×1.25 | ×1 | ×1.3 | Every second to three out of four rounds |
+
+The first number is for a party without second vocations, the last one for a party where everyone has one. It’s a chance, so these are averages. Bosses that already have three turns don’t get a fourth. Regular monsters have the same numbers as in Water’s, only some of the strongest in the grottoes have 1.4x that HP.
+
+- **Minstrels** learn Buff at level 6, Acceleratle at 14, Kabuff at 28, Magic Barrier at 34, Oomph at 40 and Insulatle at 45. When they raise a stat or a resistance of one ally, a second ally gets it too, the one who has the least of it. It also works with Minstrel as the second vocation.
+- **Raised Attack** also helps spells and skills with their own damage, 10% for one stage and 20% for two.
+- **Persecutter** uses a Thief’s Deftness and half their Agility when that does more damage.
+- **Paladins** lower the damage of area spells and breath attacks by 15% for the whole party, instead of 8%.
+- **Two weapons** of the same kind can be used at once. Someone needs one of these vocations as their main or second one, and has to be able to equip the weapon:
+
+  | Vocation | Two of |
+  | --- | --- |
+  | Thief, Gladiator | Swords, knives |
+  | Minstrel, Luminary | Fans, knives |
+
+  The second weapon goes in the shield’s place, so there’s no shield. Its own Attack counts for the second hit only, that hit does half the damage, and it never does more than half of what the main hand would. Skills that hit twice with a Falcon blade also do here, like Dragon Slash, Falcon Slash and Toxic Dagger. A Falcon blade in the main hand hits twice at full strength, the same as in the original, and a second weapon adds nothing to that. The second one goes back in the bag when the main weapon or the vocation doesn’t fit any more.
+
+Spells a Minstrel has learned stay when the difficulty changes.
 
 <details>
 <summary>Archive · v0.10.0-beta.4 and earlier · builds 57–69</summary>
@@ -390,6 +424,10 @@ This archive describes earlier releases. See the current compatibility notes and
 
 | Version | Changements |
 | --- | --- |
+| 153 | Une nouvelle partie demande la vitesse des combats, de la marche et des messages, puis la difficulté, juste après le nom du personnage. Tout peut être changé plus tard dans Modificateurs. |
+| 153 | La difficulté des Modificateurs a trois choix : Origine, Équilibré et Water’s. Water’s est l’ancien Auto, et les anciennes sauvegardes y restent. Difficile fait maintenant partie de Water’s. |
+| 153 | Équilibré : à quatre membres ou plus, les boss ont plus de PV, de défense et d’agilité mais gardent leur attaque d’origine. Ils jouent parfois une fois de plus, plus souvent avec un grand groupe et avec chaque membre qui a une vocation secondaire. Les troubadours apprennent Protection, Superaccéléro, Mégaprotection, Barrière magique, Décuplo et Superisolation, et leurs bonus pour un allié en touchent aussi un deuxième. Tant que l’attaque d’un membre est augmentée, ses sorts et aptitudes qui ont leurs propres dégâts en font aussi 10 % ou 20 % de plus. Persécutter utilise la dextérité et l’agilité du voleur. Tant qu’un paladin est en vie, les sorts et souffles de zone infligent 15 % de dégâts en moins à toute l’équipe au lieu de 8 %. [Tous les chiffres](#équilibré) |
+| 153 | Équilibré : deux armes à la fois. Les voleurs et les gladiateurs peuvent tenir deux épées ou deux poignards, les troubadours et les sommités deux éventails ou deux poignards. Cela marche avec l’une ou l’autre des deux vocations. L’onglet des boucliers montre alors aussi les armes du même type, et son icône devient une épée tant qu’une arme y est équipée. La deuxième prend la place du bouclier et frappe aussi, avec sa propre attaque et pour la moitié des dégâts au plus. Une sauvegarde avec une deuxième arme équipée ne se charge pas dans les anciennes versions. Retire-le avant d’y revenir. |
 | 152 | En combat, l’icône d’une altération comme le poison ou le sommeil est centrée sous le nom et le niveau est masqué, comme dans le jeu d’origine. Les icônes de vocation et le niveau reviennent une fois l’altération guérie. |
 | 151 | Jusqu’à 32 quêtes simultanées avec reprise automatique des sauvegardes existantes. |
 | 150 | Intégration des PR #28, #29, #32 et #34 (`@simplysanatori`) : alternance des icônes d’effet des petits cadres lorsqu’elles ne tiennent pas toutes (`source/native/battle_icons150.c`), refonte Thumb de la page `SELECT` avec icônes, colonne Soins, noms complets défilants et onglet Ennemis (`source/native/effects151.c`, `source/battle_popup.py`), trois nouvelles lignes Combat dans Modificateurs (`Icônes d’effet`, `Alternance`, `Défilement` dans `source/modifiers.py`, `source/native/modifiers150.c`, `source/native/modifiers151.c`), 13 familles d’icônes de sorts redessinées (`source/spell_icons.py`) et les 220 icônes d’objets 10×10 restantes complétant l’ensemble des 232 (`source/item_icons.py`). |
@@ -436,6 +474,8 @@ This archive describes earlier releases. See the current compatibility notes and
 
 ### Équilibrage des ennemis
 
+Ce sont les chiffres de Water’s, la difficulté normale. [Équilibré](#équilibré) a les siens, et Origine laisse tous les ennemis comme dans le jeu d’origine.
+
 **La difficulté s’adapte à ton groupe au début de chaque combat.** Dans les zones concernées, les ennemis gardent leurs statistiques d’origine face à un groupe d’un à trois personnages. Les ennemis reçoivent 15 % du renforcement de la v128 à quatre, 50 % à cinq et 100 % à six. Aucune option à activer.
 
 - Le jeu compte le héros et les équipiers permanents qui participent au combat, même K.O. Les invités du scénario sont exclus. Un groupe de quatre accompagné d’un invité reste donc au palier de quatre.
@@ -457,6 +497,34 @@ This archive describes earlier releases. See the current compatibility notes and
 Le tableau donne les multiplicateurs appliqués aux valeurs d’origine. Le jeu arrondit les caractéristiques une fois et respecte les plafonds du moteur. La colonne « Base des sorts » indique le multiplicateur des dégâts de base pour les sorts qui bénéficient du bonus. Les dégâts finaux dépendent aussi de la cible. Les PM illimités restent illimités.
 
 **Les onze fiches de gluants métalliques gardent leurs PV d’origine.** Ces paliers ne modifient ni les taux de butin ni les multiplicateurs d’EXP. À partage identique, le bonus de base des gluants métalliques et le multiplicateur individuel de combat donnent toujours environ **×3 d’EXP**.
+
+### Équilibré
+
+Équilibré est un choix de la difficulté dans Modificateurs. Avec un groupe plus grand, les boss tiennent plus longtemps et agissent plus souvent, sans frapper plus fort que dans le jeu d’origine.
+
+| Effectif | PV des boss | Attaque | Défense | Base des sorts | Agilité | Un tour de plus |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| 1 à 3 | ×1 | ×1 | ×1 | ×1 | ×1 | Jamais |
+| 4 | ×2,15 | ×1 | ×1,0375 | ×1 | ×1,045 | De jamais à un tour sur trois |
+| 5 | ×2,8 | ×1 | ×1,125 | ×1 | ×1,15 | D’un tour sur trois à un sur deux |
+| 6 | ×3,5 | ×1 | ×1,25 | ×1 | ×1,3 | D’un tour sur deux à trois sur quatre |
+
+Le premier chiffre vaut pour un groupe sans vocation secondaire, le dernier pour un groupe où tout le monde en a une. C’est une probabilité, donc une moyenne. Les boss qui jouent déjà trois fois n’ont pas de quatrième action. Les monstres ordinaires ont les mêmes chiffres qu’avec Water’s. Seuls certains des plus forts des antres ont 1,4 fois ces PV.
+
+- **Les troubadours** apprennent Protection au niveau 6, Superaccéléro au 14, Mégaprotection au 28, Barrière magique au 34, Décuplo au 40 et Superisolation au 45. Quand ils augmentent une statistique ou une résistance d’un allié, un deuxième en profite aussi, celui qui en a le moins. Cela marche aussi avec le troubadour en vocation secondaire.
+- **Une attaque augmentée** aide aussi les sorts et aptitudes qui ont leurs propres dégâts, de 10 % pour un niveau et 20 % pour deux.
+- **Persécutter** utilise la dextérité et la moitié de l’agilité du voleur quand cela fait plus de dégâts.
+- **Les paladins** réduisent de 15 % les dégâts des sorts et souffles de zone pour toute l’équipe, au lieu de 8 %.
+- **Deux armes** du même type peuvent être équipées à la fois. Il faut une de ces vocations, principale ou secondaire, et pouvoir équiper l’arme :
+
+  | Vocation | Deux |
+  | --- | --- |
+  | Voleur, gladiateur | Épées, poignards |
+  | Troubadour, sommité | Éventails, poignards |
+
+  La deuxième arme prend la place du bouclier. Son attaque ne compte que pour le deuxième coup, qui fait la moitié des dégâts et jamais plus de la moitié de ceux de la main principale. Les aptitudes qui frappent deux fois avec une lame du Faucon le font aussi ici, comme Lame du dragon, Attaque du faucon et Dague toxique. Une lame du Faucon en main principale frappe deux fois à pleine puissance, comme dans le jeu d’origine, et une deuxième arme n’y ajoute rien. La deuxième arme retourne dans le sac quand l’arme principale ou la vocation ne convient plus.
+
+Les sorts appris par un troubadour restent quand la difficulté change.
 
 <details>
 <summary>Archives · v0.10.0-beta.4 et versions antérieures · versions 57 à 69</summary>
