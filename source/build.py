@@ -18,6 +18,7 @@ import descriptions
 import item_icons
 import looks
 import mod
+import euro152
 import journal151
 import modifiers
 import new_game
@@ -50,8 +51,8 @@ BUILD148 = "9fd5c0d500ccec8fdc5736339ebb820f3ee13c53bf854ea8d335658fdf79d080"
 BUILD149 = "e21decd9622a620f73cabe2cc1d1b5c7f44698a66b96641f5092bcf6e3d4f1ba"
 BUILD150 = "ea0e01c2a3d385b1d16e4027b190824a9f90407c8ac4a8ac58b7a842403d7630"
 BUILD151 = "0077b96c130d0ddf01635232cf3f4750444de86bda8441461646320ced6f682f"
-BUILD152 = "383672e9849bfde266e6b9b9508bb400b8a5731a18a8235a666c59cda90f51b1"
-BUILD153 = "9ac9f04d09d44c4e09f3ef037400b0f53be5bf7aa268ef180e8f186b4bd272f8"
+BUILD152 = {'en': 'cd0af08f0f9639f537a71de885a43040074e95201467dbf3ed22e3f196162abb', 'fr': 'cd0af08f0f9639f537a71de885a43040074e95201467dbf3ed22e3f196162abb', 'de': '7a67eb17f4ed6c94d9e6b1de5c058e635a0cc552aee6f28cdbb25c0e7abb6125', 'it': '8f3f6cfc0c0c204437629956c30d0d78f78744d553d7b39a5ae0f20a3a0abaf4', 'es': '32eed2f115e7c024da6726953df64173592f45b31ea0d5500224d96d5bc7b03c'}
+BUILD153 = {'en': 'ea9f61460d8d798c22d2aa3c13477d506e18d5f9f21c7ab619f5cd2d1daf702a', 'fr': 'ea9f61460d8d798c22d2aa3c13477d506e18d5f9f21c7ab619f5cd2d1daf702a', 'de': '', 'it': '', 'es': ''}
 
 
 def check(path, expected=None):
@@ -157,13 +158,14 @@ def run(args):
         print("150", check(image, None if args.custom else BUILD150))
         journal151.apply(image,mod.asm)
         print("151", check(image, None if args.custom else BUILD151))
-        mod.apply152(image)
-        print("152", check(image, None if args.custom else BUILD152))
+        euro152.apply(image,args.language)
+        print("152",args.language, check(image, None if args.custom else BUILD152[args.language]))
+        mod.apply153(image)
         written = modifiers.apply(image, zig, tmp, mod, 153, written)
         places = rebalance.apply(image, zig, tmp, mod, written["rebalanced"])
         two_weapons.apply(image, zig, tmp, mod, written["rebalanced"], *places)
         new_game.apply(image, zig, tmp, mod)
-        print("153", check(image, None if args.custom else BUILD153))
+        print("153",args.language, check(image, None if args.custom else BUILD153[args.language]))
         if args.custom:
             count = apply(image, customize.edits(image))
             print(f"Custom table edits: {count}")
@@ -190,6 +192,7 @@ if __name__ == "__main__":
     parser.add_argument("clean", type=Path, help="Local clean EU .nds file")
     parser.add_argument("base", type=Path, help="Public v0.11.0 (build 126) xdelta")
     parser.add_argument("output", type=Path, help="New .xdelta against the clean game")
+    parser.add_argument("--language", choices=tuple(BUILD152), default="en", help="Match the DS firmware language")
     parser.add_argument("--zig", default="zig")
     parser.add_argument("--xdelta", default="xdelta3")
     parser.add_argument("--work", type=Path, help="Existing folder for temporary files")

@@ -30,6 +30,7 @@ Pour adapter un ancien changement, pars des exemples de [customize.py](../custom
 | Passives · Passifs | [Combat](../native/combat79.inc) · [Armamentalist 141](../native/arm141.c) · [Affinities](../native/affinity81.inc) · [Shared healing](build_v101.py) · [Cloud](cloud104.c) |
 | Weapons · Armes | [Choices](choices81.py) · [Equipment](build_v81.py) · [Automatic switching](party6_weapon_auto_swap.py) |
 | Skill points · Compétences | [Progression](build_v83.py) · [Refund](refund84.c) · [Cap](build_v89.py) · [Menus](menu86.c) |
+| Languages · Langues | [Build 152](../euro152.py) · [Text · Textes](../locale152.py) |
 | Quest log · Journal des quêtes | [32 active quests · 32 quêtes actives](../journal151.py) |
 | Spells · Sorts | [Charm](build_v70.py) · [Lightning](build_v96.py) · [Fire](build_v97.py) · [Learning](../mod.py) · [Descriptions 149](../descriptions.py) · [Spell Icons 150](../spell_icons.py) |
 | Dynamic difficulty · Difficulté dynamique | [Build 129 · edits129, WEIGHTS](../mod.py) · [EN](../../CHANGELOG.md#enemy-balance) · [FR](../../CHANGELOG.md#équilibrage-des-ennemis) |
