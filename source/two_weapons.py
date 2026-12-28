@@ -81,7 +81,7 @@ def _build(zig, work, source, names, start, at, screen, status):
         "-ffreestanding", "-fno-stack-protector", "-fno-unwind-tables", "-fno-asynchronous-unwind-tables",
         "-fno-jump-tables", "-Wall", "-Wextra", "-Werror", "-c", source, "-o", folder / "two.o")
     values = "".join(f"{name} = {value:#x};\n" for name, value in names.items())
-    api = "twice second model tidy grid equip mixed tabs names strength compared worn price order".split()
+    api = "twice second model tidy grid equip mixed tabs names strength compared worn price order hand back".split()
     (folder / "two.ld").write_text(f"""{values}SECTIONS {{
   . = {screen:#x}; .screen : {{ {' '.join(f'LONG({name})' for name in api)} *(.screen .screen.data) *(.text .text.*) *(.rodata .rodata.*) . = ALIGN(4); }}
   . = {at:#x}; .other : {{ *(.other) *(.other.data) . = ALIGN(4); }}
@@ -132,6 +132,10 @@ def apply(source, zig, work, mod, rebalanced, other, start, at):
         "preview": "ldr r1,[r1,#8]; cmp r0,#9; ldrbeq r12,[r2,#8]; tsteq r12,#15; biceq r1,r1,#0xff; biceq r1,r1,#0x300; cmp lr,#0; bx lr",
         "second": f"push {{r7,lr}}; blx {to['second']}; pop {{r7,pc}}",
         "order": f"push {{r3,lr}}; mov r1,r11; mov r2,r6; ldrsh r3,[sp,#0xda]; blx {to['order']}; bl 0x02074958; pop {{r3,pc}}",
+        # Before each hit, and after the last one
+        "hand": f"push {{r3,lr}}; mov r0,r7; mov r1,r11; mov r2,r4; mov r3,r8; blx {to['hand']}; pop {{r3,lr}}; ldr r0,[sp,#0x84]; bx lr",
+        "back": f"push {{r3,lr}}; blx {to['back']}; pop {{r3,lr}}; cmp r8,#3; bx lr",
+        "guard": f"add r0,r6,#0x200; ldrsh r0,[r0,#0xac]; cmp r0,#{NO_SHIELD}; lsl r0,r5,#1; movlt r0,r5; bx lr",
         "model": f"cmp r9,#9; bne 0x02032698; ldr r1,[sp,#0x14]; push {{r3,lr}}; blx {to['model']}; pop {{r3,pc}}",
     }.items():
         steps[name] = at + len(small)
@@ -201,6 +205,10 @@ def apply(source, zig, work, mod, rebalanced, other, start, at):
     patch("action", 0x021E80AC, "ldrh r0,[r0,#8]", f"bl {steps['strength']}")
     # When a spell is paid, the game only asks for the lower cost if someone has its own skill for it
     patch("action", 0x021EBC90, "beq 0x021ebca4", "mov r0,r0")
+    # A Falcon blade in each hand makes four hits
+    patch("action", 0x021E8EA8, "movne r0,#1; strbne r0,[r8,#0x7a]; lslne r9,r9,#1", "mulne r9,r0,r9; movne r0,#1; strbne r0,[r8,#0x7a]")
+    patch("action", 0x021EBE88, "ldr r0,[sp,#0x84]", f"bl {steps['hand']}")
+    patch("action", 0x021ED110, "cmp r8,#3", f"bl {steps['back']}")
     patch("action", 0x021EC6EC, "bl 0x02074958", f"bl {steps['order']}")
     patch("resident", 0x027C6C84, f"blx {other['refresh']}", f"blx {to['tidy']}")
     patch("resident", 0x027C8264, f"blx {other['damage']}", f"bl {steps['second']}")
@@ -209,6 +217,7 @@ def apply(source, zig, work, mod, rebalanced, other, start, at):
     patch("extra", 0x023DFDFC, struct.pack("<I", HEAP_END - 0x02401000), struct.pack("<I", MODELS - 0x02401000))
     # Blocking needs a real shield
     patch("main", 0x02085BA8, "cmp r0,#0", f"cmp r0,#{NO_SHIELD}")
+    patch("main", 0x02085C10, "mov r0,r5", f"bl {steps['guard']}")    # The shield skills count for both shields
     patch("fight", 0x021561A4, "cmp r1,#0", f"cmp r1,#{NO_SHIELD}")
     patch("fight", 0x02156F54, "cmp r0,#0", f"cmp r0,#{NO_SHIELD}")
     patch("action", 0x021EC5F8, "cmp r0,#0", f"cmp r0,#{NO_SHIELD}")

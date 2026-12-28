@@ -1,6 +1,8 @@
 /* Two weapons of the same kind, or two shields, Build 153 by @simplysanatori.
  *
  * The second weapon goes in the shield's place. With the Rebalanced difficulty it hits too, for about half, and its own Attack counts for that hit only.
+ * Each weapon also does its own thing: a Falcon blade hits twice in either hand, and poison or more damage to dragons
+ * only comes with the hits of the weapon that has it.
  *
  * Which kinds and who is close to DQ11, where both weapons are also of the same kind: swords and knives for
  * Thieves, Gladiators and Minstrels, axes for Gladiators, boomerangs for Thieves, wands for Priests and Sages.
@@ -8,8 +10,8 @@
  * either of someone's two vocations, and the other one can be what lets them use the weapon.
  *
  * Paladins can hold a second shield in the weapon's place, only with the Rebalanced difficulty. Both count for
- * Defence and blocking, and without a weapon their normal hits are weak. Their Blockenspiel uses Defence instead
- * of Attack: three quarters of a hit, and a full one with two shields.
+ * Defence and blocking, their shield skills give twice the Block Chance, and without a weapon their normal hits are
+ * weak. Their Blockenspiel uses Defence instead of Attack: three quarters of a hit, and a full one with two shields.
  *
  * The game already saves, loads and shows a weapon in that place. What's new: the Shield tab of the Equip
  * screen also lists the second weapons and the Weapon tab the second shields, the first two icons of the Equip and
@@ -79,8 +81,33 @@ static inline u32 divide(u32 a,u32 b){
     return r0;
 }
 
-/* Who attacks twice: the game only had the Falcon blade here. */
-OTHER u32 twice(u32 p){return (s16)H(p,WEAPON+ID)>0&&(W(p,0x2f4)&4||both(p));}
+/* What a weapon can do is in a block for each place, and the game only looks at the main weapon's. So the second
+ * weapon's is put there while it hits. `lent` is whose that is, and `kept` their main weapon's. */
+enum {POWERS=0x2f4,OTHERS=0x34c,LENGTH=11,FALCON=4};
+__attribute__((used,section(".resident.data"))) u32 lent=0,kept[LENGTH]={0};
+/* How often they hit with one of their hands, more often with a Falcon blade */
+RESIDENT static u32 times(u32 p,u32 place){return W(place?p+OTHERS:lent==p?(u32)kept:p+POWERS,0)&FALCON?2:1;}
+/* How often in total, for each time the game would hit. 0 is only once. */
+RESIDENT u32 twice(u32 p){
+    u32 n=(s16)H(p,WEAPON+ID)>0?times(p,0)+(both(p)?times(p,1):0):0;
+    return n>1?n:0;
+}
+/* The game goes through all targets again for each of those. The main weapon goes first. */
+RESIDENT static u32 later(u32 p,u32 index,u32 hits,u32 a){
+    u32 n=times(p,0);
+    return a&&W(a,16)>>20&1&&both(p)&&index*(n+times(p,1))>=hits*n;
+}
+RESIDENT void back(void){
+    if(lent)for(u32 i=0;i<LENGTH;i++)W(lent+POWERS,4*i)=kept[i];
+    lent=0;
+}
+RESIDENT void hand(u32 index,u32 hits,u32 a,u32 id){    /* Before each hit */
+    back();
+    u32 who=member(id)?actor(id):0,p=who?W(who,0x150):0;
+    if(!p||!later(p,index,hits,a))return;
+    for(u32 i=0;i<LENGTH;i++)kept[i]=W(p+POWERS,4*i),W(p+POWERS,4*i)=W(p+OTHERS,4*i);
+    lent=p;
+}
 
 /* What something costs them, in all menus and when it's paid: Sages pay a fifth less. The game's own skill for that
  * takes a quarter off. 255 stands for all their MP. */
@@ -110,9 +137,10 @@ RESIDENT void model(u32 memory,u32 p){
 }
 
 /* A boomerang does less to each next target. The game counts on for the second one, which starts over here. */
-OTHER u32 order(u32 index,u32 hits,u32 a,u32 id){
-    u32 who=index*2>=hits&&W(a,16)>>20&1&&member(id)?actor(id):0,p=who?W(who,0x150):0;
-    return p&&both(p)?index-hits/2:index;
+RESIDENT u32 order(u32 index,u32 hits,u32 a,u32 id){
+    u32 who=W(a,16)>>20&1&&member(id)?actor(id):0,p=who?W(who,0x150):0;
+    if(p&&both(p))for(hits=divide(hits,twice(p));hits&&index>=hits;)index-=hits;
+    return index;
 }
 
 /* What a hit is worked out from: the Attack of who does it, or a Paladin's Defence for Blockenspiel */
@@ -123,7 +151,6 @@ OTHER u32 strength(u32 state,u32 a,u32 who){    /* Enemies have that skill too *
     return H(state,member(id)&&bash(a,W(who,0x150))?10:8);
 }
 
-/* The game goes through all targets, then through all of them again for the second hit. */
 OLD void second(u32 ctx,u32 f,u32 a,u32 hits,u32 index){
     FN(far(damage),u32,u32,u32,u32)(ctx,f,a,hits);
     u32 n=W(f,0x54),id=H(f,0xd2);
@@ -131,7 +158,7 @@ OLD void second(u32 ctx,u32 f,u32 a,u32 hits,u32 index){
     u32 who=actor(id),target=actor(H(f,0xd0)),p=who?W(who,0x150):0;
     if(!p||!target||(W(target,0x144)&&H(W(target,0x144),10)&4096))return;    /* Metal monsters */
     if(bash(a,p)){W(f,0x54)=n*(shield(H(p,WEAPON+ID))?4:3)/2;return;}    /* The game made it half a hit */
-    if(hits<2||index*2<hits||!(W(a,16)>>20&1)||!both(p)||W(p,0x2f4)&4)return;
+    if(!later(p,index,hits,a))return;
     u32 attack=H(p,0x70),own=attack-(W(W(p,WEAPON),8)&1023)+(W(W(p,SHIELD),8)&1023);
     if(own>attack)own=attack;    /* Never more than half of the main hand's */
     n=divide(n*own,2*attack+!attack);
