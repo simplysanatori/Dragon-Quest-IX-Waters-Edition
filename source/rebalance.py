@@ -1,4 +1,4 @@
-"""Build 157: the Rebalanced difficulty, see native/rebalance156.c for what it does. This puts that code
+"""Build 158: the Rebalanced difficulty, see native/rebalance156.c for what it does. This puts that code
 in memory that two_weapons.py keeps free, and connects it to the game."""
 import os
 import struct

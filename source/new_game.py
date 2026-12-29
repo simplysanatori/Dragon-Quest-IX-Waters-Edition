@@ -1,6 +1,6 @@
 """Build 156: a new game asks for the speeds and the difficulty after the character's name, on four more
-pages of the character creator. See native/new_game156.c for how they work. Build 157 puts a version with four
-difficulties in its place, native/new_game157.c.
+pages of the character creator. See native/new_game156.c for how they work. Build 158 puts a version with four
+difficulties in its place, native/new_game158.c.
 
 The pages are put together here, from the creator's own pictures and the game's fonts in the player's
 copy of the game: the paper, the windows, the numbers, the pointing finger and the letters. hero_moves.py makes
@@ -81,7 +81,7 @@ TEXT = {
           "Atributos originales de los rivales.",
           "Rivales como para 6 héroes."]))),
 }
-# Build 157 has four difficulties, see difficulties.py.
+# Build 158 has four difficulties, see difficulties.py.
 DIFFICULTIES = {
     "en": ("Difficulty", "Difficulty", ("Original", "Rebal.", "Rebal.+", "Water"),
            ["The original game<1>s levels, skills, spells and enemies, with any party size.",
@@ -527,7 +527,7 @@ def _archive(name, data):
 
 CODE, CODE_END = 0x027B04E4, 0x027B0B78     # Build 79's code for a second vocation, which later builds replaced
 MORE, MORE_END, MORE_OLD = 0x027B1AF4, 0x027B1EE4, 0xB2152020     # An old damage function, which Build 141 replaced
-MORE157, MORE157_END = 0x026FFA00, 0x02700000   # The end of the extra memory, behind what two_weapons.py puts there
+MORE158, MORE158_END = 0x026FFA00, 0x02700000   # The end of the extra memory, behind what two_weapons.py puts there
 
 
 def _build(zig, work, source, choice, place):
@@ -561,7 +561,7 @@ SECTIONS {{
 
 
 def apply(source, zig, work, mod, language, build=156, earlier=None):
-    """Returns the code it wrote and its places, which Build 157 finds and replaces."""
+    """Returns the code it wrote and its places, which Build 158 finds and replaces."""
     asm, rom = mod.asm, mod.ndspy.rom.NintendoDSRom.fromFile(str(source))
     arm9, ovs = bytearray(rom.arm9), rom.loadArm9Overlays()
     resident, creator = LOADER - _section(arm9, LOADER), bytearray(ovs[9].data)
@@ -590,7 +590,7 @@ def apply(source, zig, work, mod, language, build=156, earlier=None):
         rom.files += files.values()
 
     code, more, (start, step, closed) = _build(zig, work, mod.NATIVE / f"new_game{build}.c", STATE + 4,
-                                              MORE157 if earlier else MORE)
+                                              MORE158 if earlier else MORE)
     at = CODE + len(code)
     code += asm(f"cmp r0,#0x10; bne 0x02187b00; mov r0,sl; blx {step}; b 0x02187b00", at)
     before = CODE + len(code)
@@ -604,8 +604,8 @@ def apply(source, zig, work, mod, language, build=156, earlier=None):
             assert arm9[place - resident:place - resident + len(old)] == old
         # The second part has a new place, rebalance.py uses the old one
         arm9[MORE - resident:MORE_END - resident] = bytes(MORE_END - MORE)
-        assert len(more) <= MORE157_END - MORE157, len(more)
-        expand(arm9, MORE157, more, 0)
+        assert len(more) <= MORE158_END - MORE158, len(more)
+        expand(arm9, MORE158, more, 0)
     else:
         assert len(more) <= MORE_END - MORE, len(more)
         assert arm9[MORE - 8 - resident:][:4] == asm("b 0x027B4000", MORE - 8) and zlib.crc32(arm9[MORE - resident:MORE_END - resident]) == MORE_OLD

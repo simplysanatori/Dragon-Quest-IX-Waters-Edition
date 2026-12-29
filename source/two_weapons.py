@@ -1,4 +1,4 @@
-"""Build 157: two weapons or two shields, see native/two_weapons156.c. This puts that code in the rest of
+"""Build 158: two weapons or two shields, see native/two_weapons156.c. This puts that code in the rest of
 the two places that rebalance.py uses, in the extra memory, and behind the Equip and Attributes screens'
 own code, and connects it to the game."""
 import os
@@ -255,6 +255,9 @@ def apply(source, zig, work, mod, rebalanced, other, start, at):
     # weapon's place would be the line after the last one, so it gets the first, the same as no weapon.
     patch("field", 0x02191848, "ldr r2,[r4,#0x29c]; mov r1,#0x1c; lsl r2,r2,#0x17; lsr r2,r2,#0x1b; mla r7,r2,r1,r0",
           "ldrb r2,[r4,#0x29c]; cmp r2,#0xc0; movhs r2,#0; rsb r2,r2,r2,lsl #3; add r7,r0,r2,lsr #2")
+    # A Transmog look for the shield needs a real shield too, or it would replace the second weapon's
+    patch("resident", 0x027B7C5C, "cmp r6,#1", f"cmp r6,#{NO_SHIELD}")      # On the map and in battle
+    patch("resident", 0x027B4B38, "cmp r12,#1", f"cmp r12,#{NO_SHIELD}")    # In the menus
     # Blocking needs a real shield
     patch("main", 0x02085BA8, "cmp r0,#0", f"cmp r0,#{NO_SHIELD}")
     patch("main", 0x02085C10, "mov r0,r5", f"bl {steps['guard']}")    # The shield skills count for both shields

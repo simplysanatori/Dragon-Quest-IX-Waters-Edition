@@ -49,7 +49,7 @@ enum {PAGES=3};
 enum {PAGE=0x40,MISC=0x15,TIP=0x16,CONFIRM=1};
 
 typedef struct {u8 choices,normal;} Rule;
-#ifdef BUILD157
+#ifdef BUILD158
 enum {USUAL_DIFFICULTY=3};
 #else
 enum {USUAL_DIFFICULTY=0};
@@ -82,11 +82,11 @@ __attribute__((section(".bss.mods"))) static struct {u8 choice[16],page,phase,ha
 
 /* The choices of a row. In multiplayer every row is on its normal choice. */
 static u32 multiplayer(void){return FN(0x0202b7e8,u32)(FN(0x0202ae28,void)());}
-#ifdef BUILD157
+#ifdef BUILD158
 __attribute__((noinline))
 #endif
 static u32 chosen(u32 row){
-#ifdef BUILD157    /* Saves from before have 0 to 2, which are all Water's now. The other three are 4 to 6. */
+#ifdef BUILD158    /* Saves from before have 0 to 2, which are all Water's now. The other three are 4 to 6. */
     if(row==DIFFICULTY)return mods.choice[row]-4u<3?mods.choice[row]-4u:USUAL_DIFFICULTY;
 #endif
     u32 value=mods.choice[row]^rules[row].normal;
@@ -110,7 +110,7 @@ USED REST void load(const u8 *data){
     const u8 *bank=data-0x88;
     u32 good=extended(bank);
     for(u32 i=0;i<ROWS;i++)mods.choice[i]=good?bank[CHOICES+i]:0;
-#ifdef BUILD157
+#ifdef BUILD158
     FN(W(0x2700000,8),void)();
 #endif
 }
@@ -130,24 +130,24 @@ static u32 roll(u32 value){
     u32 chance=mod(DROP_CHANCE);
     if(!chance||!mod(DROP_COUNT))return 0x7fff;
     if(chance==4)return 0;
-#ifdef BUILD157    /* Water's chances are twice as high. Not at 100%, that's below 128 of 256. */
+#ifdef BUILD158    /* Water's chances are twice as high. Not at 100%, that's below 128 of 256. */
     if(chosen(DIFFICULTY)!=USUAL_DIFFICULTY)value<<=1;
 #endif
     return chance==1?value<<1:chance==3?value>>1:value;
 }
 USED u32 drop_roll(u32 n){return roll(FN(0x02032380,u32)(n));}
-#ifdef BUILD157
+#ifdef BUILD158
 REST
 #endif
 USED u32 percent_roll(u32 random,u32 n){return roll(FN(0x0207430c,u32,u32)(random,n));}
 USED u32 drop_count(void){return 1<<(mod(DROP_COUNT)-1);}
 
 /* Battle */
-#ifdef BUILD157
+#ifdef BUILD158
 REST
 #endif
 USED u32 difficulty(void){
-#ifdef BUILD157
+#ifdef BUILD158
     u32 members=B(0x023d6aa4,0),mode=chosen(DIFFICULTY);
     return mode<2||members<3||members>6?0:members-3;
 }
@@ -204,7 +204,7 @@ PART(".names") static const char names_en[]=
     "EXP\0" X5 "Gold\0" X5 "Item Drops (%)\0" "None\0" "0.5x\0" "1x\0" "2x\0" "Always\0"
     "Item Drops (#)\0" "None\0" "1x\0" "2x\0" "4x\0" "8x\0"
     "Battle Speed\0" S5 "Walking Speed\0" S5 "Message Speed\0" "Normal\0" "Fast\0" "Instant\0"
-#ifdef BUILD157
+#ifdef BUILD158
     "Difficulty\0" "Original\0" "Rebal.\0" "Rebal.+\0" "Water\0"
 #else
     "Difficulty\0" "Auto\0" "Original\0" "Hard\0"
@@ -233,7 +233,7 @@ PART(".names") static const char names_fr[]=
     "Objets (%)\0" "Rien\0" "0.5x\0" "1x\0" "2x\0" "Tout\0"
     "Objets (#)\0" "Rien\0" "1x\0" "2x\0" "4x\0" "8x\0"
     "Combat\0" S5 "Marche\0" S5 "Messages\0" "Normal\0" "Rapide\0" "Direct\0"
-#ifdef BUILD157
+#ifdef BUILD158
     "Difficult<'e>\0" "Origine\0" "<'E>quil.\0" "<'E>quil.+\0" "Water\0"
 #else
     "Difficult<'e>\0" "Auto\0" "Origine\0" "Difficile\0"
@@ -264,7 +264,7 @@ PART(".tips") static const char tips_en[]=
     "Each drop gives four items.\0" "Each drop gives eight items.\0"
     SPEED("Battles play") SPEED("You walk")
     "Text appears at normal speed.\0" "Text appears faster.\0" "Text appears all at once.\0"
-#ifdef BUILD157
+#ifdef BUILD158
     "The original game<1>s stats, spells and enemies.\0" "Balance fixes by Einlanzer0 (patch 2.2). Four members, one vocation each.\0"
     "Rebal. with up to six members, second vocations and dual wielding.\0"
     "Enemies get stronger with a party of four or more.\0"
@@ -296,7 +296,7 @@ PART(".tips_fr") static const char tips_fr[]=
     "Quatre objets <`a> la fois.\0" "Huit objets <`a> la fois.\0"
     SPEED("Les combats se jouent") SPEED("Vous marchez")
     "Le texte d<'e>file normalement.\0" "Le texte d<'e>file plus vite.\0" "Le texte s<1>affiche d<1>un coup.\0"
-#ifdef BUILD157
+#ifdef BUILD158
     "Comme dans le jeu original.\0" "Patch d<1><'e>quilibrage 2.2 d<1>Einlanzer0. 4 h<'e>ros, une vocation.\0"
     "<'E>quil. <`a> 6 h<'e>ros, deux vocations, deux armes.\0"
     "Les ennemis sont plus forts d<`e>s quatre h<'e>ros.\0"
@@ -341,7 +341,7 @@ MORE_TIPS static const char tips_more_fr[]=
 #endif
     ;
 #endif
-#ifdef BUILD157    /* Doesn't fit there any more */
+#ifdef BUILD158    /* Doesn't fit there any more */
 PART(".tips_page") static const char menu_tip_en[]=
 #else
 PART(".names") static const char menu_tip_en[]=
@@ -460,7 +460,7 @@ MENU static void write_tip(char *o,u32 at){
 #elif defined(BUILD151)
     if(row==SCROLLING&&french()){FORMAT(o,"%s",string(tips_more_fr,chosen(row)));return;}
 #endif
-#ifdef BUILD157    /* A difficulty with a smaller party */
+#ifdef BUILD158    /* A difficulty with a smaller party */
     u32 notice=row==DIFFICULTY?FN(W(0x2700000,28),void)():0;
     if(notice){FORMAT(o,"%s",(const char*)notice);return;}
 #endif
@@ -527,12 +527,12 @@ MENU USED void page_open(u8 *camp){
     W(camp,0x1bb8)=PAGE;
     W(camp,0x1bc0)=0;
 }
-#ifdef BUILD157
+#ifdef BUILD158
 MORE __attribute__((noinline)) static void keep(u32 row,u32 value){
     mods.choice[row]=row!=DIFFICULTY?value^rules[row].normal:value==USUAL_DIFFICULTY?0:value+4;
 }
 #endif
-#ifdef BUILD157
+#ifdef BUILD158
 /* After another difficulty: its tables, and everyone's stats and spells again, see difficulty153.c */
 #define stats() FN(W(0x2700000,8),void)()
 #endif
@@ -571,7 +571,7 @@ MENU USED void page_update(u8 *camp){
     }else if(step&&row<rows){
         u32 r=first[mods.page]+row,value=chosen(r)+step;
         if(value<rules[r].choices){
-#ifdef BUILD157
+#ifdef BUILD158
             keep(r,value);
 #else
             mods.choice[r]=value^rules[r].normal;
@@ -584,7 +584,7 @@ MENU USED void page_update(u8 *camp){
     if(done)SOUND(CONFIRM);
     if(done||FN(0x02161b48,void*,u32)(camp,1)){
         W(camp,0x247c)&=~4;
-#ifdef BUILD157
+#ifdef BUILD158
         if(!done)FN(W(0x2700000,32),void)();
         stats();
 #endif
@@ -600,7 +600,7 @@ USED __attribute__((section(".start"))) static const u32 header[]={
     0x37343142,(u32)save,(u32)load,(u32)clear,(u32)step,(u32)battle_exp,(u32)battle_gold,(u32)drop_roll,(u32)percent_roll,
     (u32)drop_count,(u32)difficulty,(u32)walk,(u32)letters,(u32)sight,(u32)touch,
     (u32)misc_list,(u32)misc_string,(u32)misc_height,(u32)page_open,(u32)page_update,
-#ifdef BUILD157
+#ifdef BUILD158
     (u32)rebalanced,
 #endif
     (u32)__bss_start,(u32)__bss_end};

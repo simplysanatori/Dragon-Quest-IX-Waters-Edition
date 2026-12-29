@@ -1,4 +1,4 @@
-"""Build 157: the tables of the four difficulties. Water's keeps the files the game already has. The other three
+"""Build 158: the tables of the four difficulties. Water's keeps the files the game already has. The other three
 get their own folder with a copy of every table, and native/difficulty156.c opens the one that belongs to the
 difficulty: levels, moves, skill trees, spell lists and enemies.
 

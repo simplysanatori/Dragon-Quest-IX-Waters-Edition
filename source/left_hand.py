@@ -1,4 +1,4 @@
-"""Build 157: the second cut of someone with two swords or knives is with the left hand.
+"""Build 158: the second cut of someone with two swords or knives is with the left hand.
 
 The game's own movement for two cuts, Falcon Slash's, does both with the right one. This makes another one from the
 player's own copy of the game: the body, the legs and the first cut stay, and for the second cut both arms do what they

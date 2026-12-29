@@ -1,7 +1,7 @@
 """Build 147: the Modifiers menu in Misc., see native/modifiers147.c for the menu itself. Builds
 150 and 151 put a longer version with three more rows in its place, and 155 one with a page for the quest
 markers, see quest_markers.py.
-Build 156 has one more row on that page, for the sparkle over items, see item_sparkles.py, and Build 157 other
+Build 156 has one more row on that page, for the sparkle over items, see item_sparkles.py, and Build 158 other
 choices for Difficulty, see difficulties.py.
 
 This puts the code into the game and connects it: the row in Misc., the save, and one place in the

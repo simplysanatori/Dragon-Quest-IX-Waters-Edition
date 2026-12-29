@@ -1,4 +1,4 @@
-/* Build 157: the four difficulties, by @simplysanatori. See difficulties.py for their tables and for the places
+/* Build 158: the four difficulties, by @simplysanatori. See difficulties.py for their tables and for the places
  * that ask which one it is.
  *
  * Water's is the mod as it was. The other three have their own levels, skill bonuses, spell lists, moves and enemies
