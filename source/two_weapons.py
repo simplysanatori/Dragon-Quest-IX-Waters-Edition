@@ -118,6 +118,7 @@ def apply(source, zig, work, mod, rebalanced, other, start, at):
     status += _art()
     # The movement of someone's attack is loaded each time. With two weapons, the one for two cuts is ours.
     movement, size, spot, sign = left_hand.archive(rom, mod.ndspy)
+    trails, trail_spot, trail_sign = left_hand.trails(rom)
     code, small, old, more, last, far, to = _build(
         zig, work, mod.NATIVE / "two_weapons153.c", names, start, at,
         ovs[SCREEN].ramAddress + len(screen), ovs[STATUS].ramAddress + len(status), MOVEMENT + len(movement))
@@ -181,11 +182,24 @@ def apply(source, zig, work, mod, rebalanced, other, start, at):
     small += asm("ldr r10,[r8,r9,lsl #2]; cmp r9,#9; bxne lr; ldrh r0,[sp,#0x1c]; cmp r0,#0xc600; ldreq r10,[r8,#0x20]; bxeq lr; "
                  f"ldr r0,[pc,#16]; ldr r0,[r0]; ldr r1,[pc,#12]; cmp r0,r1; ldreq r10,[r8,#0x20]; bx lr; .word 0x021555C0; .word {hook:#x}",
                  steps["room"])
-    steps["cuts"] = MOVEMENT + len(movement)
-    movement += asm(f"push {{r0-r3,r12,lr}}; ldr r2,[r1,#4]; ldr r2,[r2,#{spot}]; ldr r3,[pc,#56]; cmp r2,r3; bne other; "
-                    f"ldr r0,[r0,#0x150]; cmp r0,#0; beq other; blx {to['both']}; cmp r0,#0; beq other; ldr r1,[sp,#4]; "
-                    f"ldr r2,[pc,#20]; str r2,[r1,#4]; ldr r2,[pc,#16]; str r2,[r1,#8]; other: pop {{r0-r3,r12,lr}}; b 0x02036814; "
-                    f".word {int.from_bytes(sign, 'little')}; .word {MOVEMENT}; .word {size}", steps["cuts"])
+    # The file with its white trails comes just before it. Where that is gets remembered, and with two weapons it's changed.
+    seen, sign, trail_sign = MOVEMENT + len(movement), int.from_bytes(sign, "little"), int.from_bytes(trail_sign, "little")
+    movement += bytes(4) + b"".join(new for _, new in trails)
+    copy = "; ".join(f"add r0,r3,#{place}" + "; ldm r12!,{r1,r2,r4}; stm r0!,{r1,r2,r4}" * (len(new) // 12) for place, new in trails)
+    length = copy.count(";") + 1
+    for name, text in {
+        "trails": f"ldr r12,[r3,#{trail_spot}]; push {{r4}}; ldr r4,[pc,#16]; cmp r12,r4; ldreq r12,[pc,#12]; streq r3,[r12]; "
+                  f"pop {{r4}}; b 0x02057DF0; .word {trail_sign}; .word {seen}",
+        "follow": f"push {{r4,lr}}; ldr r12,[pc,#{4 * (7 + length)}]; ldr r3,[r12],#4; cmp r3,#0; popeq {{r4,pc}}; "
+                  f"ldr r0,[r3,#{trail_spot}]; ldr r1,[pc,#{4 * (3 + length)}]; cmp r0,r1; popne {{r4,pc}}; "
+                  f"{copy}; pop {{r4,pc}}; .word {seen}; .word {trail_sign}",
+        "cuts": f"push {{r0-r3,r12,lr}}; ldr r2,[r1,#4]; ldr r2,[r2,#{spot}]; ldr r3,[pc,#60]; cmp r2,r3; bne other; "
+                f"ldr r0,[r0,#0x150]; cmp r0,#0; beq other; blx {to['both']}; cmp r0,#0; beq other; bl FOLLOW; ldr r1,[sp,#4]; "
+                f"ldr r2,[pc,#20]; str r2,[r1,#4]; ldr r2,[pc,#16]; str r2,[r1,#8]; other: pop {{r0-r3,r12,lr}}; b 0x02036814; "
+                f".word {sign}; .word {MOVEMENT}; .word {size}",
+    }.items():
+        steps[name] = MOVEMENT + len(movement)
+        movement += asm(text.replace("FOLLOW", str(steps.get("follow"))), steps[name])
     for name, text in {
         "reach": f"push {{r3,lr}}; mov r1,r6; mov r2,r4; blx {to['reach']}; pop {{r3,pc}}",
         "shorter": f"push {{r3,lr}}; mov r0,r6; mov r1,r5; blx {to['shorter']}; pop {{r3,pc}}",
@@ -232,6 +246,7 @@ def apply(source, zig, work, mod, rebalanced, other, start, at):
     patch("action", 0x021EBE88, "ldr r0,[sp,#0x84]", f"bl {steps['hand']}")
     patch("action", 0x021ED110, "cmp r8,#3", f"bl {steps['back']}")
     patch("action", 0x021EC6EC, "bl 0x02074958", f"bl {steps['order']}")
+    patch("show", 0x021E2934, "bl 0x02057DF0", f"bl {steps['trails']}")
     patch("show", 0x021E2734, "bl 0x02036814", f"bl {steps['cuts']}")
     patch("resident", 0x027C6C84, f"blx {other['refresh']}", f"blx {to['tidy']}")
     patch("resident", 0x027C8264, f"blx {other['damage']}", f"bl {steps['second']}")

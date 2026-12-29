@@ -2,10 +2,17 @@
 
 The game's own movement for two cuts, Falcon Slash's, does both with the right one. This makes another one from the
 player's own copy of the game: the body, the legs and the first cut stay, and for the second cut both arms do what they
-did for the first one, mirrored. The body already turns back for that cut, so the left arm only has to follow it."""
+did for the first one, mirrored. The body already turns back for that cut, so the left arm only has to follow it.
+
+The white trail of that cut is changed in the same way, so that it follows the left hand's weapon."""
 import struct
 
 FILE, MOVEMENT = "data/chara/ms01_hayabusa.chr", "skill.nsbca"
+TRAILS, SECOND = "data/effect/et0030.chr", 4        # The two white trails, and the part of it that holds the second one
+# Where that goes: its middle, and the direction of the first two of its three axes. The left hand's weapon comes from
+# high on the left, goes low in front, and ends high on the right (pictures 18 to 22).
+MIDDLE = 2.179, 17.879, -0.153
+AXES = 0.990, -0.134, -0.035, 0.129, 0.796, 0.592
 FRAMES, EARLIER = 31, 7                             # The second cut is that much later than the first one
 ARMS = {4: 6, 5: 7, 6: 4, 7: 5}                     # Left upper and lower arm, right upper and lower arm: the other side's
 START = {4: (12, 15), 5: (12, 15), 6: (16, 19), 7: (16, 19)}    # Between these pictures an arm goes over to the mirrored one
@@ -122,3 +129,33 @@ def archive(rom, ndspy):
     place += -place % 4
     assert len(old) % 4 == 0
     return new + bytes(-len(new) % 4), len(new), place, old[place:place + 4]
+
+
+def trails(rom):
+    """What changes in the loaded file of the white trails: places in it with their new bytes, and what tells it
+    apart from the other files: a place with the four bytes there, which are different afterwards"""
+    old = bytes(rom.getFileByName(TRAILS))
+    data = bytearray(old)
+    start = data.index(b"BCA0")
+    base = start + struct.unpack_from("<I", data, start + 16)[0] + 0x30     # The only one in this file
+    frames, _, _, short, long = struct.unpack_from("<2H3I", data, base + 4)
+    place = base + struct.unpack_from("<H", data, base + 20 + 2 * SECOND)[0]
+    assert data[base:base + 4] == b"J\0AC" and struct.unpack_from("<I", data, place)[0] == SECOND << 24 | 0x3900
+    place += 4
+    for middle in MIDDLE:
+        info, keys = struct.unpack_from("<2I", data, place)     # The way it goes later stays
+        last = info >> 16 & 0x1FFF                              # One for every fourth picture, and from this one on for each
+        assert info >> 30 == 2
+        form = f"<{last // 4 + frames - last}{'h' if info >> 29 & 1 else 'i'}"
+        ways = struct.unpack_from(form, data, base + keys)
+        struct.pack_into(form, data, base + keys, *(way - ways[0] + round(middle * 4096) for way in ways))
+        place += 8
+    index, = struct.unpack_from("<H", data, place)
+    assert not index & 0x8000
+    data[base + long + 10 * index:base + long + 10 * index + 10] = _pack(AXES)
+    words = [place for place in range(0, len(data), 4) if data[place:place + 4] != old[place:place + 4]]
+    starts = [place for place in words if place - 4 not in words]
+    ends = [place + 4 for place in words if place + 4 not in words]
+    assert all((end - start) % 12 == 0 for start, end in zip(starts, ends))
+    spot = starts[0] + 4
+    return [(start, bytes(data[start:end])) for start, end in zip(starts, ends)], spot, old[spot:spot + 4]

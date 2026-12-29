@@ -2,15 +2,18 @@
 pages of the character creator. See native/new_game153.c for how they work.
 
 The pages are put together here, from the creator's own pictures and the game's fonts in the player's
-copy of the game: the paper, the windows, the numbers, the pointing finger and the letters."""
+copy of the game: the paper, the windows, the numbers, the pointing finger and the letters. hero_moves.py makes
+the movements that show the speeds."""
 import os
 import struct
 import subprocess
 import zlib
 
+import hero_moves
 import looks
 from euro152 import enc
 from modifiers import LOADER, STATE, _section
+from rebalance import expand
 
 # The page's name in the list, its heading, and every choice with what it does. The names are the Modifiers menu's.
 SPEEDS = ("1x", "1.5x", "2x", "2.5x", "3x")
@@ -495,10 +498,11 @@ def _archive(name, data):
 
 
 CODE, CODE_END = 0x027B04E4, 0x027B0B78     # Build 79's code for a second vocation, which later builds replaced
+MORE, MORE_END = 0x026FFA00, 0x02700000     # The end of the extra memory, behind what two_weapons.py puts there
 
 
 def _build(zig, work, source, choice):
-    """The code, in the short form of instructions (Thumb), and where its two functions are."""
+    """The code, in the short form of instructions (Thumb), its second part, and where its two functions are."""
     folder = work / "b153"
     folder.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ)
@@ -514,15 +518,17 @@ def _build(zig, work, source, choice):
     (folder / "new_game.ld").write_text(f"""choice = {choice:#x};
 SECTIONS {{
   . = {CODE:#x}; .text : {{ KEEP(*(.start)) *(.text .text.*) *(.rodata .rodata.*) *(.data .data.*) *(.bss .bss.*) . = ALIGN(4); }}
+  . = {MORE:#x}; .more : {{ *(.more) *(.more.data) . = ALIGN(4); }}
   /DISCARD/ : {{ *(.ARM.*) *(.comment) *(.note*) *(.eh_frame*) }}
 }}
 """, encoding="utf-8")
     run("ld.lld", "-T", folder / "new_game.ld", folder / "new_game.o", "-o", folder / "new_game.elf")
-    run("objcopy", "-O", "binary", "--only-section=.text", folder / "new_game.elf", folder / "new_game.bin")
-    code = (folder / "new_game.bin").read_bytes()
+    for name in ("text", "more"):
+        run("objcopy", "-O", "binary", f"--only-section=.{name}", folder / "new_game.elf", folder / f"new_game_{name}.bin")
+    code, more = ((folder / f"new_game_{name}.bin").read_bytes() for name in ("text", "more"))
     entries = struct.unpack_from("<2I", code)
     assert all(entry & 1 for entry in entries)
-    return code, [entry - 1 for entry in entries]
+    return code, more, [entry - 1 for entry in entries]
 
 
 def apply(source, zig, work, mod, language):
@@ -540,18 +546,22 @@ def apply(source, zig, work, mod, language):
         assert mod.archive(packed) == (0, [("pages.pac", files[slot])])
         files[slot] = packed
     water = next(folder for name, folder in rom.filenames.folders if name == "water")
+    for slot, moves in zip(("female", "male", "female2", "male2"), hero_moves.files(rom.getFileByName, mod.archive, mod.ndspy)):
+        files[slot] = _archive("hero.pac", moves)
     folder, name = FILE.split("/")[1:]
     water.folders.append((folder, mod.ndspy.fnt.Folder(files=[name.format(slot) for slot in files],
                                                        firstID=len(rom.files))))
     rom.files += files.values()
 
-    code, (start, step) = _build(zig, work, mod.NATIVE / "new_game153.c", STATE + 4)
+    code, more, (start, step) = _build(zig, work, mod.NATIVE / "new_game153.c", STATE + 4)
     at = CODE + len(code)
     code += asm(f"cmp r0,#0x10; bne 0x02187b00; mov r0,sl; blx {step}; b 0x02187b00", at)
     assert len(code) <= CODE_END - CODE, len(code)
     # The function before ends with this address, and Build 79's next one that's still in use starts at the end.
     assert arm9[CODE - 4 - resident:][:4] == struct.pack("<I", 0x02083CB0)
     arm9[CODE - resident:CODE - resident + len(code)] = code
+    assert len(more) <= MORE_END - MORE, len(more)
+    expand(arm9, MORE, more, 0)
 
     # After Yes, and every frame from then on
     for place, old, new in ((0x0218769C, "bl 0x021855dc", f"blx {start}"), (0x02187A3C, "bne 0x02187b00", f"bne {at}")):
@@ -561,4 +571,4 @@ def apply(source, zig, work, mod, language):
     rom.arm9OverlayTable = mod.ndspy.code.saveOverlayTable(ovs)
     rom.arm9 = bytes(arm9)
     rom.saveToFile(str(source))
-    return len(code), [len(data) for data in files.values()]
+    return len(code) + len(more), [len(data) for data in files.values()]

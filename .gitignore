@@ -65,6 +65,7 @@
 !/source/battle_icons.py
 !/source/battle_popup.py
 !/source/new_game.py
+!/source/hero_moves.py
 !/source/balance_patch.py
 !/source/difficulties.py
 !/source/party_tactics.py
