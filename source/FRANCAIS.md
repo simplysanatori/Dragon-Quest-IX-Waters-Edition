@@ -39,8 +39,8 @@ py -3.12 -m venv ../../work/venv
 | SHA-256 | Valeur attendue |
 | --- | --- |
 | Jeu d’origine | `f305494b1059b2bea0b253777f660018b4cc5e74c43ac422732de6bbe7a63b1f` |
-| Jeu en version 156 (EN / FR) | `3065c414469e6203202edfcc45506d23e26aa3c67b52627d152957c815db1165` |
-| Patch de la version 156 (EN / FR) | `b3b1c110cf5d6668530ff319ff57229678f8823a5be0a6586947aa0796f44021` |
+| Jeu en version 157 (EN / FR) | `3065c414469e6203202edfcc45506d23e26aa3c67b52627d152957c815db1165` |
+| Patch de la version 157 (EN / FR) | `b3b1c110cf5d6668530ff319ff57229678f8823a5be0a6586947aa0796f44021` |
 | Jeu en version 156 (EN / FR) | `2180d97c0f3fdec5b9b483317625eea48167d1b6053c153bf38ae6bf1cf2b591` |
 | Patch v0.11.24 publié | `b86481cfd3b21104427e50bb919965c616094e8aab3b7002c2eb0fd28904729d` |
 
