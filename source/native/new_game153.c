@@ -20,13 +20,13 @@ typedef unsigned int u32;
 #define USED __attribute__((used))
 #define MORE __attribute__((noinline,section(".more")))
 
-enum {PAGES=4,MAP=0x600,ROW=72,PALETTE=512};
+enum {PAGES=4,MAP=0x600,ROW=72};
 enum {MAIN=0x06000000,SUB=0x06200000,SCREEN=0x04000000,SCREEN2=0x04001000};
-/* The maps of all pages, the rows of the list, and the creator's own colours while the pages are open */
-enum {STORE=SUB+0x18c00,STORED_LETTERS=STORE+17*MAP,STORED_COLOURS=STORED_LETTERS+34*ROW};
+/* The maps of all pages and the rows of the list */
+enum {STORE=SUB+0x18c00,STORED_LETTERS=STORE+17*MAP};
 /* The layer of the descriptions, see new_game.py: its map, where they are and their colour, and its tiles */
 enum {TALK=2,LAYER=SUB+0xd000,ABOUT=LAYER+0x7a0,COLOUR=ABOUT+68,TILES=SUB+0x15400,WIDE=28,HIGH=11};
-enum {TOP=84,LINE=14,LEFT=16,RIGHT=LEFT+8*WIDE,ALL=8*8*WIDE,WAIT=150,SLOW=8};
+enum {TOP=84,LINE=14,LEFT=16,RIGHT=LEFT+8*WIDE,ALL=8*8*WIDE,WAIT=150,SLOW=8,ABOUT_ON=0x200};
 enum {STATE=0xc58,STEP=0xc59,OWN_STEP=0x10,WINGS=10};    /* Of the creator */
 /* The creator has two figures. It loads changes into the one that doesn't show, and then they change places. */
 enum {FIGURE=0x7f8,NEXT=0x7fc,PERSON=0xd88,FLAGS=0xd9c,ANGLE=0x804,LOADING=4,TURN=8};
@@ -39,8 +39,8 @@ static const u8 choices[PAGES]={5,5,3,4},first[PAGES]={0,5,10,13};
 static struct {u32 screen,screen2;u16 back,letters,shown,time;u8 page,flip,at[PAGES],ready;u32 beat;u8 *creator;} now;
 /* In hero_moves.py's files: the first picture of the slice, the run, the standing and the two cuts, how long they are
  * before they start again, how far they move, and how much of a picture each step is at half speed. The game's own
- * speeds. The two cuts are in a file of their own, behind the standing. */
-static const struct {u8 first,pictures,moves;u16 speed;} moves[]={{8,18+12,18,497},{27,12,12,795},{1,6,6,159},{8,30+12,30,497}};
+ * speeds. The two cuts are in a file of their own, behind the standing. They stop where both swords still show. */
+static const struct {u8 first,pictures,moves;u16 speed;} moves[]={{8,18+12,18,497},{27,12,12,795},{1,6,6,159},{8,22+12,22,497}};
 static const char files[4][27] __attribute__((section(".more.data")))={"water/new_game/male.gp2","water/new_game/female.gp2",
     "water/new_game/male2.gp2","water/new_game/female2.gp2"};
 
@@ -68,6 +68,7 @@ MORE static void draw(void){
         for(int i=8;i--;)line=line<<4|(i<here&&dots>>i&1?W(COLOUR,0):0);
         W(to,0)=line;
     }
+    W(SCREEN2,0)|=ABOUT_ON;
 }
 static void show(void){
     u32 page=now.page,flip=now.flip^=1;
@@ -78,6 +79,7 @@ static void show(void){
     H(SCREEN,0xc)=1<<2|(27+flip)<<8;
     H(SCREEN2,8)=2|(page==PAGES-1?4:2)<<2|(12+flip)<<8;
     now.shown=page<TALK?ALL:0;
+    W(SCREEN2,0)&=~ABOUT_ON;    /* Until the new text is there */
     now.time=now.beat=0;
     W(now.creator,ANGLE)=which()==TALK?FRONT:ASIDE;
     W(now.creator,FLAGS)|=TURN;
@@ -119,6 +121,7 @@ MORE static void act(u8 *creator){
 MORE static void disarm(u8 *creator){
     for(u32 i=0;i<8;i+=4)H(W(creator,FIGURE+i),WEAPON*PART+ID)=H(W(creator,FIGURE+i),SHIELD*PART+ID)=NOTHING;
     W(W(creator,FIGURE),OPTIONS)&=~STILL;
+    W(W(creator,FIGURE),PICTURE)=moves[TALK].first<<12;     /* Not the rest of the two cuts */
     W(creator,ANGLE)=FRONT;
     W(creator,FLAGS)|=TURN;
 }
@@ -127,7 +130,6 @@ USED void start(u8 *creator){
         (FN(0x0200fb10,u32)(FN(0x0200f398,void)())==2?"water/new_game/fr.gp2":"water/new_game/en.gp2","pages.pac",&size);
     if(!data){FN(0x021855dc,u8*,u32)(creator,WINGS);return;}
     now.screen=W(SCREEN,0),now.back=H(SCREEN,0xa),now.letters=H(SCREEN,0xc);
-    copy(0x05000000,STORED_COLOURS,PALETTE);
     for(u32 to;(to=W(data,0));data+=size+8){
         size=W(data,4);
         copy(data+8,to,size);
@@ -141,7 +143,7 @@ USED void start(u8 *creator){
     /* No small pictures, none of the creator's letters, and only one layer on the lower screen. The game
      * keeps writing to the layers it uses, so the letters are on the one it doesn't. */
     W(SCREEN,0)&=~0x1800;
-    W(SCREEN2,0)=(W(SCREEN2,0)&~0x1e00)|0x2200;
+    W(SCREEN2,0)=(W(SCREEN2,0)&~0x1e00)|0x2000;
     H(SCREEN2,0x40)=LEFT<<8|RIGHT;
     H(SCREEN2,0x44)=TOP<<8|(TOP+3*LINE);
     H(SCREEN2,0xa)=1|4<<2|26<<8;
@@ -154,9 +156,6 @@ static void finish(u8 *creator){
     u32 difficulty=now.at[PAGES-1];
     choice[PAGES-1]=difficulty==3?0:difficulty+4;    /* The way modifiers147.c keeps it */
     FN(W(0x2700000,8),void)();
-    copy(STORED_COLOURS,0x05000000,PALETTE);
-    H(SCREEN,0xa)=now.back,H(SCREEN,0xc)=now.letters;
-    W(SCREEN,0)=now.screen;
     /* The page stays on the lower screen, so the first three lines move to its own map. */
     now.time=0,now.shown=ALL;
     draw();
@@ -166,6 +165,14 @@ static void finish(u8 *creator){
     W(SCREEN2,0x14)=0;
     disarm(creator);
     FN(0x021855dc,u8*,u32)(creator,WINGS);
+}
+/* A few pictures after finish() the game puts its empty background on the upper screen, wherever the layers are.
+ * They only go back right before that, or the creator's own list would show again. */
+USED void closed(void){
+    if(!now.creator)return;
+    now.creator=0;
+    H(SCREEN,0xa)=now.back,H(SCREEN,0xc)=now.letters;
+    W(SCREEN,0)=now.screen;
 }
 USED void step(u8 *creator){
     u32 page=now.page,value=now.at[page],to=page,fast=now.at[TALK];
@@ -195,4 +202,4 @@ USED void step(u8 *creator){
     now.page=to;
     show();
 }
-USED __attribute__((section(".start"))) const u32 api[]={(u32)start,(u32)step};
+USED __attribute__((section(".start"))) const u32 api[]={(u32)start,(u32)step,(u32)closed};

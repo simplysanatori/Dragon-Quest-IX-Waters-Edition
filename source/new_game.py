@@ -480,7 +480,7 @@ def _file(pages):
              (0x0600D000, 0x600, back), (0x0600D800, 0x600, head), (0x0600E000, 0x600, head),
              (0x06208000, 0x5000, sets[0]), (0x06211400, blank - 0x06211400, sets[1]), (blank, 32, bytes(32)),
              (0x0620D000, 0x800, layer), *((at, end - at, data) for at, end, data in gaps),
-             (0x06218C00, 0x7400 - 512, maps + strips), (0x05000000, 512, colours), (0x05000400, 512, colours2))
+             (0x06218C00, 0x7400, maps + strips), (0x05000000, 512, colours), (0x05000400, 512, colours2))
     for _, room, data in parts:
         assert len(data) <= room and not len(data) % 4, (len(data), room)
     return b"".join(struct.pack("<2I", at, len(data)) + data for at, _, data in parts) + bytes(4)
@@ -502,7 +502,7 @@ MORE, MORE_END = 0x026FFA00, 0x02700000     # The end of the extra memory, behin
 
 
 def _build(zig, work, source, choice):
-    """The code, in the short form of instructions (Thumb), its second part, and where its two functions are."""
+    """The code, in the short form of instructions (Thumb), its second part, and where its three functions are."""
     folder = work / "b153"
     folder.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ)
@@ -526,7 +526,7 @@ SECTIONS {{
     for name in ("text", "more"):
         run("objcopy", "-O", "binary", f"--only-section=.{name}", folder / "new_game.elf", folder / f"new_game_{name}.bin")
     code, more = ((folder / f"new_game_{name}.bin").read_bytes() for name in ("text", "more"))
-    entries = struct.unpack_from("<2I", code)
+    entries = struct.unpack_from("<3I", code)
     assert all(entry & 1 for entry in entries)
     return code, more, [entry - 1 for entry in entries]
 
@@ -553,9 +553,11 @@ def apply(source, zig, work, mod, language):
                                                        firstID=len(rom.files))))
     rom.files += files.values()
 
-    code, more, (start, step) = _build(zig, work, mod.NATIVE / "new_game153.c", STATE + 4)
+    code, more, (start, step, closed) = _build(zig, work, mod.NATIVE / "new_game153.c", STATE + 4)
     at = CODE + len(code)
     code += asm(f"cmp r0,#0x10; bne 0x02187b00; mov r0,sl; blx {step}; b 0x02187b00", at)
+    before = CODE + len(code)
+    code += asm(f"push {{r0,r1,r2,r3,ip,lr}}; blx {closed}; pop {{r0,r1,r2,r3,ip,lr}}; b 0x0202fed8", before)
     assert len(code) <= CODE_END - CODE, len(code)
     # The function before ends with this address, and Build 79's next one that's still in use starts at the end.
     assert arm9[CODE - 4 - resident:][:4] == struct.pack("<I", 0x02083CB0)
@@ -563,8 +565,9 @@ def apply(source, zig, work, mod, language):
     assert len(more) <= MORE_END - MORE, len(more)
     expand(arm9, MORE, more, 0)
 
-    # After Yes, and every frame from then on
-    for place, old, new in ((0x0218769C, "bl 0x021855dc", f"blx {start}"), (0x02187A3C, "bne 0x02187b00", f"bne {at}")):
+    # After Yes, every frame from then on, and right before the empty background
+    for place, old, new in ((0x0218769C, "bl 0x021855dc", f"blx {start}"), (0x02187A3C, "bne 0x02187b00", f"bne {at}"),
+                            (0x02184F60, "bl 0x0202fed8", f"bl {before}")):
         mod._patch_buf142(creator, ovs[9].ramAddress, place, asm(old, place), asm(new, place), "new game questions")
     ovs[9].data = bytes(creator)
     rom.files[ovs[9].fileID] = ovs[9].save(compress=ovs[9].compressed)

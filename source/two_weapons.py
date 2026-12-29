@@ -190,8 +190,8 @@ def apply(source, zig, work, mod, rebalanced, other, start, at):
     for name, text in {
         "trails": f"ldr r12,[r3,#{trail_spot}]; push {{r4}}; ldr r4,[pc,#16]; cmp r12,r4; ldreq r12,[pc,#12]; streq r3,[r12]; "
                   f"pop {{r4}}; b 0x02057DF0; .word {trail_sign}; .word {seen}",
-        "follow": f"push {{r4,lr}}; ldr r12,[pc,#{4 * (7 + length)}]; ldr r3,[r12],#4; cmp r3,#0; popeq {{r4,pc}}; "
-                  f"ldr r0,[r3,#{trail_spot}]; ldr r1,[pc,#{4 * (3 + length)}]; cmp r0,r1; popne {{r4,pc}}; "
+        "follow": f"push {{r4,lr}}; ldr r12,[pc,#{4 * (9 + length)}]; ldr r3,[r12],#4; cmp r3,#0; popeq {{r4,pc}}; "
+                  f"ldr r0,[r3,#{trail_spot}]; ldr r1,[pc,#{4 * (5 + length)}]; cmp r0,r1; popne {{r4,pc}}; mov r0,#0; str r0,[r12,#-4]; "
                   f"{copy}; pop {{r4,pc}}; .word {seen}; .word {trail_sign}",
         "cuts": f"push {{r0-r3,r12,lr}}; ldr r2,[r1,#4]; ldr r2,[r2,#{spot}]; ldr r3,[pc,#60]; cmp r2,r3; bne other; "
                 f"ldr r0,[r0,#0x150]; cmp r0,#0; beq other; blx {to['both']}; cmp r0,#0; beq other; bl FOLLOW; ldr r1,[sp,#4]; "
