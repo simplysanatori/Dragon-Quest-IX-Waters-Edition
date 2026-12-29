@@ -2,7 +2,15 @@
 
 [Français](FRANCAIS.md) · [Code index](history/README.md) · [Player setup](../INSTALL.md#english)
 
-This folder contains the mod’s own code. **To reproduce Build 153, start with the public Build 126 patch (v0.11.0) and your clean European game.** The current installer ships Build 152 as v0.11.20. The script checks that build on the way to 153.
+This folder contains the mod’s own code. **To reproduce Build 156, start with the public Build 126 patch (v0.11.0) and your clean European game.** The current installer ships Build 155 as v0.11.23. The script checks that build on the way to 156.
+
+Build 156 adds the four difficulties: their tables come from [difficulties.py](difficulties.py) and [balance_patch.py](balance_patch.py), and [difficulty156.c](native/difficulty156.c) switches between them. [rebalance.py](rebalance.py) and [rebalance156.c](native/rebalance156.c) have the bosses, passives and AI of Rebal.+, and [two_weapons.py](two_weapons.py), [two_weapons156.c](native/two_weapons156.c) and [left_hand.py](left_hand.py) two weapons or shields. [new_game.py](new_game.py), [new_game156.c](native/new_game156.c) and [hero_moves.py](hero_moves.py) ask for the speeds and the difficulty in a new game. The movements and the numbers of the original game are made from the player’s own copy when the mod is built.
+
+Build 155 integrates [quest_bubbles.py](quest_bubbles.py) and [quest_markers.py](quest_markers.py) (PR #36: NPC & map quest speech bubbles plus 4th Markers page in Modifiers via `native/modifiers155.c`), [enemy_targets.py](enemy_targets.py) (PR #38: 78 enemy AI rules extended to all 6 party members), and [party_tactics.py](party_tactics.py) (PR #39: ally Tactics AI extended to characters 5 and 6).
+
+Build 154 integrates [ailment154.py](ailment154.py) (PR #25: centred battle ailment icons across all 12 battle bundles, zero extra RAM) and shared EU (`YDQP`) + US (`YDQE`) patch generation (PR #35 via `REGIONAL` in [build.py](build.py); you still only need the clean European game to build).
+
+Build 153 adds [wipe153.py](wipe153.py) (52 bytes in-place, zero extra RAM) after Build 152 to revive characters 5 and 6 automatically on full party wipe (`ARM9 @ 0x02010614`) and extend battle wipeout checks to all six members (`ov023 @ 0x021ED92C`, `ov017 @ 0x021B7B18`, Issue #37).
 
 Build 152 corrects the post-victory quest lookup and allows up to 32 entries in the battle objective list. It adds [the localisation step](euro152.py) and [translation tables](locale152.py). Append `--language de`, `--language it` or `--language es` to the command. The `en` (default) and `fr` options produce the same patch. Set firmware to match. See the [per-language hashes](../INSTALL.md#english).
 
@@ -29,8 +37,8 @@ py -3.12 -m venv ../../work/venv
 | SHA-256 | Expected value |
 | --- | --- |
 | Clean game | `f305494b1059b2bea0b253777f660018b4cc5e74c43ac422732de6bbe7a63b1f` |
-| Build 152 game (EN / FR) | `cd0af08f0f9639f537a71de885a43040074e95201467dbf3ed22e3f196162abb` |
-| Published v0.11.20 patch (EN / FR) | `9c7fc98ae33db86f5c0c4a38ff5944fb15026bf815e4a272c883b330133c98c9` |
+| Build 156 game (EN / FR) | `b0bcd791cce1a629fc4d44e5e568cc68832e95f2c1bbcbb1f660580486a965b0` |
+| Build 156 patch (EN / FR) | `1b4eeb49f6b46b41027c0132ea752c8522847fb8fbf372f689532e29c0f19f97` |
 
 The builder checks the clean input, the base patch, each standard build and the final patch round trip. A different xdelta encoder can produce a different patch file for the same game hash. Temporary images stay in the output directory or the directory given with `--work` and are removed after the build. No save or emulator is required.
 
@@ -50,7 +58,7 @@ Change **one setting** in [customize.py](customize.py) to start. For example, se
 
 For a C example, change the multiplier in [affinity81.inc](native/affinity81.inc) from `5u` to `7u` to grant seven percentage points per matching vocation, then rebuild with `--custom`. See [mod.py](mod.py) for the call sites, the entry points that must stay fixed and the later changes that supersede older routines. Keep the checks enabled. A moved function can break an unrelated menu.
 
-Custom builds still check the inputs and patch round trip. They skip the twenty-one expected output hashes for 127, 128, 129, 130, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152 and 153. Apply the result **once to a clean copy** with xdelta3. Use a separate save to test your changes. The compiler does not update descriptions, migrate allocated skill points or test in-game behavior.
+Custom builds still check the inputs and patch round trip. They skip the twenty-four expected output hashes for 127, 128, 129, 130, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155 and 156. Apply the result **once to a clean copy** with xdelta3. Use a separate save to test your changes. The compiler does not update descriptions, migrate allocated skill points or test in-game behavior.
 
 ```powershell
 xdelta3 -d -s ../../work/clean.nds ../../work/my-mod.xdelta ../../work/playtest.nds

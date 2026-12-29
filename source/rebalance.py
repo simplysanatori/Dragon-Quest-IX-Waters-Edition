@@ -1,4 +1,4 @@
-"""Build 153: the Rebalanced difficulty, see native/rebalance153.c for what it does. This puts that code
+"""Build 156: the Rebalanced difficulty, see native/rebalance156.c for what it does. This puts that code
 in memory that two_weapons.py keeps free, and connects it to the game."""
 import os
 import struct
@@ -29,7 +29,7 @@ def expand(arm9, address, code, size):
 
 
 def _build(zig, work, source, rebalanced):
-    folder = work / "b153"
+    folder = work / "b156"
     folder.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ)
     env.setdefault("ZIG_GLOBAL_CACHE_DIR", str(work / "zig-global"))
@@ -58,7 +58,7 @@ def apply(source, zig, work, mod, rebalanced):
     asm, rom = mod.asm, mod.ndspy.rom.NintendoDSRom.fromFile(str(source))
     arm9, ovs = bytearray(rom.arm9), rom.loadArm9Overlays()
     fight, action = bytearray(ovs[0].data), bytearray(ovs[24].data)
-    code, to = _build(zig, work, mod.NATIVE / "rebalance153.c", rebalanced)
+    code, to = _build(zig, work, mod.NATIVE / "rebalance156.c", rebalanced)
     bases = {"resident": LOADER, "scaling": SCALING, "levels": LEVELS, "growth": GROWTH}
     parts = {name: (arm9, base - _section(arm9, base)) for name, base in bases.items()}
     parts["main"] = (arm9, 0x02000000)

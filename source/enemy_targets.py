@@ -1,4 +1,4 @@
-"""Build 153: smarter enemies choose between all six party members.
+"""Build 155: smarter enemies choose between all six party members.
 
 Most enemies check a rule before they use a move, like "is there somebody who isn't asleep yet?". Each rule gets a
 list of the party, and in 78 of them that list has four places. So Build 142 gave them the four with the least HP,

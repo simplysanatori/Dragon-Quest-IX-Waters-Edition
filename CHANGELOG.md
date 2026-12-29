@@ -1,8 +1,24 @@
-# Water’s Edition · v0.11.20
+# Water’s Edition · v0.11.23
 
-[English](#english) · [Français](#français) · **Build 152** · Builds 70–152
+[English](#english) · [Français](#français) · **Build 155** · Builds 70–155
 
 ## English
+
+### v0.11.23 · Build 155 · Quest Speech Bubbles, Markers Switches & Full 6-Member AI (PR #36, #38 & #39)
+
+- **Quest Speech Bubbles & Modifiers `Markers` Page ([PR #36](https://github.com/Water130/Dragon-Quest-IX-Waters-Edition/pull/36), `source/quest_bubbles.py`, `source/quest_markers.py`, `source/native/modifiers155.c`)** — Redrew NPC overhead quest markers and all map quest icons as matching speech bubbles (blue `!` new, purple `?` accepted, green check ready to turn in, blue white-`!` with small `R` repeatable, visible from afar, with quest counts on the world map while keeping recipe scrolls and loot sparkles intact), and added a 4th **Markers** page to Modifiers (`World Map`, `Local Maps`, `People`, `Repeatable`, all on by default, localized in all 5 languages, persisted in `DQ9W6SV1` bytes `0x74C4–0x74C7`).
+- **Enemies Target All Six Party Members ([PR #38](https://github.com/Water130/Dragon-Quest-IX-Waters-Edition/pull/38), `source/enemy_targets.py`)** — Expanded the party target list from 4 to 6 across 78 enemy AI rules in `ov024` (`0x021EDB00–0x021F66C0`, zero extra RAM, identical behaviour for parties of 1–4) so monsters no longer ignore the two healthiest heroes on conditional moves.
+- **Allies on Tactics Look After Characters 5 & 6 ([PR #39](https://github.com/Water130/Dragon-Quest-IX-Waters-Edition/pull/39), `source/party_tactics.py`)** — Extended ally AI tactics loops and working-block HP/level arrays in `ov024` (`0x021F7424–0x021FDEB0`, with small slot-mapping stubs in `0x023D9030–0x023D90C0`, zero extra RAM) so companions on *Focus on Healing*, *Fight Wisely*, etc. now heal, revive, cure, buff, and protect characters 5 and 6 (and characters 5 & 6 heal themselves and protect allies too). Credit to [@simplysanatori](https://github.com/simplysanatori) for all three PRs! Verified on DeSmuME and melonDS 1.1 (8 MiB, JIT off). [Setup guide](INSTALL.md#english)
+
+### v0.11.22 · Build 154 · North American (YDQE) Support & Centred Battle Ailment Icons (PR #25 & #35)
+
+- **North American (`YDQE`, rev 0) Support ([PR #35](https://github.com/Water130/Dragon-Quest-IX-Waters-Edition/pull/35), `source/build.py`)** — Every published `.xdelta` patch and the offline setup assistant now accept **both European (`YDQP`, rev 0) and North American (`YDQE`, rev 0)** clean ROMs across all five languages (and load North American saves directly), by masking the four EU/US-specific header/code/overlay-FAT/banner ranges during encoding and proving decoding against independent noise.
+- **Centred Battle Status Ailment Icons ([PR #25](https://github.com/Water130/Dragon-Quest-IX-Waters-Edition/pull/25), `source/ailment154.py`)** — Updated the 136-byte battle-card ailment hook in all 12 `water/btl1..6_{fr,en}.bin` bundles in-place (zero extra RAM) so poison, sleep, paralysis, confusion, and other status icons appear centred under the character’s name and temporarily hide the level until cured, matching the original game. Credit to [@simplysanatori](https://github.com/simplysanatori) for both PRs! Verified on DeSmuME and melonDS 1.1 (8 MiB, JIT off). [Setup guide](INSTALL.md#english)
+
+### v0.11.21 · Build 153 · Full Party Wipe Revival Fix (Issue #37)
+
+- **Full Party Wipe Automatic Revival (`ARM9 @ 0x02010614`, `source/wipe153.py`)** — Fixed [Issue #37](https://github.com/Water130/Dragon-Quest-IX-Waters-Edition/issues/37) across all five European languages: when the whole party falls and returns to church, members 5 and 6 (IDs `233` and `234`) now automatically revive to full HP and MP alongside members 1–4 instead of staying dead.
+- **6-Member Battle Wipeout & Defeat Checks (`ov023 @ 0x021ED92C`, `ov017 @ 0x021B7B18`)** — Extended the in-battle whole-party-dead check and post-battle defeat counter to iterate over all six party members (with multiplayer 4-member fallback via `0x023D53E8`), preventing false wipeouts when members 1–4 fall while members 5 or 6 survive (52 bytes in-place, zero extra RAM). Thanks to [@rocketzxgamer](https://github.com/rocketzxgamer) for the report! Verified on DeSmuME and melonDS 1.1 (8 MiB, JIT off). [Setup guide](INSTALL.md#english)
 
 ### v0.11.20 · Build 152 · Five European languages
 
@@ -154,16 +170,17 @@ Update even if you already play in English or French. Build 152 fixes a black sc
 
 | Build | Changes |
 | --- | --- |
-| 153 | A new game asks how fast battles, walking and messages should be, and how hard the game should be, right after the character’s name. All of it can be changed later in Modifiers. |
-| 153 | Difficulty in Modifiers has three choices: Original, Rebalanced and Water’s. Water’s is what was Auto, and older saves stay on it. Hard is part of Water’s now. |
-| 153 | Rebalanced: with four or more members, bosses have more HP, Defence and Agility but keep their original Attack. They sometimes get one more turn, more often with a bigger party and with every member who has a second vocation. Minstrels learn Buff, Acceleratle, Kabuff, Magic Barrier, Oomph and Insulatle, and their buffs for one ally also reach a second one. While someone’s Attack is raised, their spells and skills with their own damage also do 10% or 20% more. Persecutter uses a Thief’s Deftness and Agility. Sages cast spells for 20% less MP. While a Paladin lives, the party takes 15% less damage from area spells and breath attacks instead of 8%. [All numbers](#rebalanced) |
-| 153 | Rebalanced: two weapons at once. Close to Dragon Quest XI, both have to be of the same kind. Swords are for Thieves, Gladiators and Minstrels, knives for those three and Luminaries, axes for Gladiators, boomerangs for Thieves and Rangers, wands for Priests and Sages, and fans for Minstrels and Luminaries. It works with either of someone’s two vocations. The Shield tab then also lists the weapons of the same kind. The second one goes in the shield’s place and hits too, with its own Attack and for half the damage at most. A save with a second one equipped doesn’t load in older versions, so take it off before going back. |
-| 153 | Rebalanced: two shields for a tank. A Paladin with a shield can hold a second one instead of a weapon. The Weapon tab then also lists the shields. Both count for Defence and Block Chance, but normal attacks are weak without a weapon. A Paladin’s Blockenspiel now uses Defence instead of Attack, so the higher the Defence, the more damage it does, most of all with two shields. |
-| 153 | On the Equip and Attributes screens, the first icon now shows the kind of weapon someone holds, like a knife, a fan or a bow, instead of always a sword. The shield icon does the same while a second weapon is there. The 11 new icons are all hand-drawn, pixel by pixel. |
-| 153 | In battle, an ailment icon such as poison or sleep is centred under the name and the level is hidden, like in the original game. The vocation icons and the level come back once it’s cured. |
-| 153 | Someone who goes to Patty’s keeps their second vocation. When the difficulty changes, everything someone can’t use any more goes in the bag, also shields and armour. |
-| 153 | Rebalanced+: bosses choose better. Most of them don’t use Disruptive Wave when there’s nothing to remove. They don’t put the whole party to sleep or stun it two rounds in a row, and mix their moves more once they’re at half of their HP. |
-| 153 | Rebalanced+: allies on tactics prefer enemies they can knock out. Against a boss, they raise Attack and Defence to the second stage. |
+| 156 | A new game asks how fast battles, walking and messages should be, and which difficulty you want, right after the character’s name. The character shows each speed. You can change all of it later in Modifiers. |
+| 156 | Difficulty in Modifiers has four choices: Original, Rebal., Rebal.+ and Water. Water is what was called Auto, and older saves stay on it. Hard isn’t a choice any more. You can switch any time without losing anything. [What each one does](#four-difficulties) |
+| 156 | Rebal. is the DQ9 Balance Update Patch (2.2) by Einlanzer0, with a few of its errors corrected, like Paladins learning Buff at level 50. It’s for up to four members with one vocation each. |
+| 156 | Rebal.+ is that patch balanced for six members and dual vocations. Bosses have more HP, get extra turns and choose their moves better, allies on tactics do too, and each vocation has its own passive. |
+| 156 | Dual wielding in Rebal.+: a second weapon goes in the shield’s place and hits too, for about half the damage. Thieves learn Dually Deadly at 100 points in Acquisitiveness, which makes that full damage. A save with a second weapon equipped doesn’t load in older versions, so take it off before going back. |
+| 156 | Two shields in Rebal.+: a Paladin can hold a second one instead of a weapon. Blockenspiel uses Defence instead of Attack there. |
+| 156 | On the Equip and Attributes screens, the first icon shows the kind of weapon someone holds, like a knife, a fan or a bow, instead of always a sword. The shield icon does the same while a second weapon is there. The 11 icons are all new. |
+| 156 | Someone who goes to Patty’s keeps their second vocation. When the difficulty changes, everything someone can’t use any more goes in the bag. |
+| 155 | Quest speech bubbles on NPCs & maps + Modifiers Markers page (PR #36), enemies choosing across all 6 heroes (PR #38), and allies on Tactics caring for characters 5 & 6 (PR #39). |
+| 154 | North American (`YDQE`) ROM support in patches and setup assistant (PR #35) and centred battle ailment icons hiding level until cured (PR #25). |
+| 153 | Full party wipe church revival and battle defeat checks fixed for members 5 and 6 across all five languages (Issue #37). |
 | 152 | Five languages and a fix for post-battle freezes with more than eight quests. |
 | 151 | Up to 32 simultaneous quests with automatic support for existing saves. |
 | 150 | Integrated PR #28, PR #29, PR #32 & PR #34 (`@simplysanatori`): rotating small-card battle effect icons when they don’t all fit (`source/native/battle_icons150.c`), rebuilt Thumb `SELECT` page with effect icons, Magical Mending column, full scrolling names & Enemies tab (`source/native/effects151.c`, `source/battle_popup.py`), three new Modifiers Battle rows (`Effect Icons`, `Icon Turns`, `Effect Scrolling` in `source/modifiers.py`, `source/native/modifiers150.c`, `source/native/modifiers151.c`), 13 redrawn spell icon families (`source/spell_icons.py`), and remaining 220 redrawn 10×10 item list icons completing all 232 (`source/item_icons.py`). |
@@ -210,7 +227,7 @@ Update even if you already play in English or French. Build 152 fixes a black sc
 
 ### Enemy balance
 
-These are the numbers of Water’s, the normal difficulty. [Rebalanced](#rebalanced) has its own, and Original leaves every enemy the way it was.
+These are the numbers of Water. The [other three difficulties](#four-difficulties) have their own.
 
 **Difficulty adjusts to your party at the start of each battle.** In affected areas, enemies use their original stats against one to three party members. Four members get 15% of the Build 128 boost, five get 50%, and six get 100%. Scaling is automatic.
 
@@ -234,47 +251,71 @@ Multipliers apply to the original values. Stats are rounded once and the game’
 
 **All eleven metal slime entries keep their original HP.** The new tiers leave loot rates and EXP multipliers unchanged. Metal slimes still give roughly **3× EXP** for the same party split, counting their higher base EXP and the individual battle multiplier.
 
-### Rebalanced
+### Four difficulties
 
-Rebalanced is a choice under Difficulty in Modifiers. Bosses last longer and act more often with a bigger party, but they don’t hit harder than in the original.
+They’re under Difficulty in Modifiers, and a new game asks for one. All four keep the quality-of-life features.
 
-| Party size | Boss HP | Attack | Defence | Spell base | Agility | One more turn |
+| | Original | Rebal. | Rebal.+ | Water |
+| --- | --- | --- | --- | --- |
+| What it is | The original game | The DQ9 Balance Update Patch (2.2) by Einlanzer0, with a few of its errors corrected | The patch, balanced for six members and dual vocations | What was called Auto |
+| Party | Up to 6 | Up to 4 | Up to 6 | Up to 6 |
+| Dual vocations | Yes | No | Yes | Yes |
+| The ten new spells | No | No | Yes | Yes |
+| Passives | None | None | Water’s, some of them changed | Water’s |
+| Dual wielding | No | No | Yes | No |
+| Bosses with 4 or more | Original | The patch’s | More HP and extra turns | [Stronger](#enemy-balance) |
+
+With Rebal., members in places 5 and 6 go to Patty in Stornway and second vocations are hidden. Their levels, EXP and skill points stay and come back with another difficulty. Second weapons and shields go back in the bag outside of Rebal.+.
+
+#### Bosses and allies in Rebal.+
+
+| Party size | Boss HP | Attack | Defence | Spell base | Agility | Extra turns in 12 rounds |
 | --- | ---: | ---: | ---: | ---: | ---: | --- |
-| 1–3 | ×1 | ×1 | ×1 | ×1 | ×1 | Never |
-| 4 | ×2.15 | ×1 | ×1.0375 | ×1 | ×1.045 | Never to every third round |
-| 5 | ×2.8 | ×1 | ×1.125 | ×1 | ×1.15 | Every third to every second round |
-| 6 | ×3.5 | ×1 | ×1.25 | ×1 | ×1.3 | Every second to three out of four rounds |
+| 1–3 | ×1 | ×1 | ×1 | ×1 | ×1 | None |
+| 4 | ×2 | ×1 | ×1 | ×1 | ×1.045 | 0 to 4 |
+| 5 | ×2.6 | ×1 | ×1.05 | ×1 | ×1.15 | 4 to 6 |
+| 6 | ×3.2 | ×1 | ×1.1 | ×1 | ×1.3 | 6 to 9 |
 
-The first number is for a party without second vocations, the last one for a party where everyone has one. It’s a chance, so these are averages. Bosses that already have three turns don’t get a fourth. Regular monsters have the same numbers as in Water’s, only some of the strongest in the grottoes have 1.4x that HP.
+The extra turns are a chance, so these are averages. The first number is for a party without second vocations, the last one for a party where everyone has one. Bosses that already have three turns don’t get a fourth. Regular monsters have the same numbers as in Water, only some of the strongest in the grottoes have 1.2 to 1.4 times that HP.
 
-- **Minstrels** learn Buff at level 6, Acceleratle at 14, Kabuff at 28, Magic Barrier at 34, Oomph at 40 and Insulatle at 45. When they raise a stat or a resistance of one ally, a second ally gets it too, the one who has the least of it. It also works with Minstrel as the second vocation.
-- **Raised Attack** also helps spells and skills with their own damage, 10% for one stage and 20% for two.
-- **Persecutter** uses a Thief’s Deftness and half their Agility when that does more damage.
-- **Paladins** lower the damage of area spells and breath attacks by 15% for the whole party, instead of 8%.
-- **Two weapons** of the same kind can be used at once. Someone needs one of these vocations as their main or second one, and has to be able to equip the weapon:
+- Most bosses don’t use Disruptive Wave when there’s nothing to remove, don’t put the whole party to sleep or stun it two rounds in a row, and mix their moves more below half of their HP.
+- Allies on tactics go for enemies they can knock out, and raise Attack and Defence to the second stage against bosses.
 
-  | Vocation | Two of |
+#### Dual wielding in Rebal.+
+
+- The main hand holds one of the vocation’s own weapons. The off hand can hold the same kind if it suits the vocation, or any other kind they have 100 points in. Someone with two vocations has the weapons of both. Spears, staves and bows can’t be dual wielded.
+
+  | Two of | Vocations |
   | --- | --- |
-  | Thief, Gladiator | Swords, knives |
-  | Minstrel, Luminary | Fans, knives |
+  | Swords | Thief, Minstrel, Gladiator |
+  | Knives | Thief |
+  | Axes, hammers | Gladiator |
+  | Wands | Priest, Sage |
+  | Fans | Minstrel, Luminary |
+  | Boomerangs | Ranger, Luminary |
 
-  The second weapon goes in the shield’s place, so there’s no shield. Its own Attack counts for the second hit only, that hit does half the damage, and it never does more than half of what the main hand would. Skills that hit twice with a Falcon blade also do here, like Dragon Slash, Falcon Slash and Toxic Dagger. A Falcon blade in the main hand hits twice at full strength, the same as in the original, and a second weapon adds nothing to that. The second one goes back in the bag when the main weapon or the vocation doesn’t fit any more.
-- **Two shields** are only for Paladins, with Paladin as the main or second vocation. The second one goes in the weapon’s place while there’s a shield in the shield’s place. Both count in full for Defence and Block Chance. Normal attacks only have Strength then. It goes back in the bag when the first shield comes off or the vocation or difficulty changes.
-- **Blockenspiel** uses a Paladin’s Defence instead of Attack, also while it’s raised or lowered. It does three quarters of a normal hit with one shield and a full one with two. It did half a hit, and still does for everyone else.
+- The off hand hits with its own Attack for about half the damage, and never more than half of what the main hand does. With Dually Deadly it does full damage, with any vocation, but never more than the main hand.
+- Each weapon’s effects only count for its own hits. A Falcon blade in each hand makes four hits.
+- Behind a boomerang or a whip, most off-hand weapons only hit the first enemy.
+- Only Paladins can hold two shields, with Paladin as the main or second vocation. Both count in full for Defence and Block Chance. Normal attacks only have Strength then, and hit once.
+- Blockenspiel uses a Paladin’s Defence instead of Attack. It does three quarters of a normal hit with one shield and a full one with two.
 
-After another choice than Rebalanced, second weapons and shields go back in the bag when the Modifiers menu closes. Spells a Minstrel has learned stay.
+#### Vocations
 
-<details>
-<summary>Archive · v0.10.0-beta.4 and earlier · builds 57–69</summary>
-
-This archive describes earlier releases. See the current compatibility notes and permanent catalogue above.
-
-| Build | Changes |
-| --- | --- |
-| 69 | Bookshelf scrolls disappear once every recipe in the book is known, including on existing saves. Fixed battle movement and EXP rewards. The installer added a melonDS 1.1 option. |
-| 68 | Quest 001 shows a red R after its first clear. All ten custom spells have icons. Fisticuffs and Martial Artist have distinct symbols. Party slots 5 and 6 and story guests count toward combos. The multiplier caps at ×2. |
-| 67 | The adventure log shows all six members. HP is visible when taking marsh damage. Spells and vocation skills gain icons. |
-| 65–66 | The title screen shows Water’s Edition. Normal dialogue text appears twice as fast. |
+| Vocation | Rebal. | Rebal.+ on top |
+| --- | --- | --- |
+| Warrior | Less Strength and Resilience | 35% chance to take a hit for an ally below a quarter of their HP |
+| Priest | More Magical Mending, learns Kazing | A healing spell on one ally also heals a second one for a third |
+| Mage | More Magical Might, learns Magic Burst | 10% chance for 50% more spell damage, stronger Magic Burst |
+| Martial Artist | Less Strength, more MP | 5% more critical hits instead of the counter |
+| Thief | More Deftness and Charm, no spells | Ailments land more often, Persecutter uses Deftness, Squelch at level 4 and Evac at 12 |
+| Minstrel | Learns Acceleratle, Multiheal and Kacrack | Learns Buff at level 6 and Oomph at 40, and buffs for one ally reach a second one |
+| Gladiator | Less Strength and Resilience, more Agility | Deals and takes 10% more damage |
+| Armamentalist | Learns Bang, Boom and Kaboom, loses most ailment spells | Learns Kasap at level 22 and Oomph at 34 |
+| Paladin | Less Resilience, more Magical Mending | The party takes 15% less damage from area spells and breath |
+| Sage | More Magical Might and Mending, Caster Sugar for the whole party | Casts spells for 20% less MP |
+| Luminary | A lot more Magical Might, learns Multiheal, Omniheal and ailment spells | Learns Multiheal at level 38 instead of 22 |
+| Ranger | Learns most spells earlier | 20% more damage to enemies with an ailment or a lowered stat |
 
 ### Previous builds · 57 to 64
 
@@ -293,6 +334,22 @@ This archive describes earlier releases. See the current compatibility notes and
 </details>
 
 ## Français
+
+### v0.11.23 · Version 155 · Bulles de quêtes, page Marqueurs et IA complète à 6 membres (PR #36, #38 & #39)
+
+- **Bulles de quêtes et page `Marqueurs` dans Modificateurs ([PR #36](https://github.com/Water130/Dragon-Quest-IX-Waters-Edition/pull/36), `source/quest_bubbles.py`, `source/quest_markers.py`, `source/native/modifiers155.c`)** — Remplacement des marqueurs au-dessus des PNJ et sur toutes les cartes par des bulles assorties (bleue `!` nouvelle, violette `?` acceptée, verte cochée à rendre, bleue `!` blanc avec petit `R` répétable, visibles de loin, avec compteur sur la carte du monde tout en laissant intacts les parchemins et scintillements) et ajout d’une 4ᵉ page **Marqueurs** dans Modificateurs (`Carte du monde`, `Cartes locales`, `Personnages`, `À refaire`, tout activé par défaut, dans les 5 langues, enregistré dans `0x74C4–0x74C7` de `DQ9W6SV1`).
+- **Les ennemis choisissent parmi les six personnages ([PR #38](https://github.com/Water130/Dragon-Quest-IX-Waters-Edition/pull/38), `source/enemy_targets.py`)** — Extension de la liste de cibles de 4 à 6 dans les 78 règles d’IA ennemie d’`ov024` (`0x021EDB00–0x021F66C0`, aucune RAM supplémentaire, comportement identique à 1–4 membres) pour que les monstres n’ignorent plus les deux héros les plus en forme.
+- **Les alliés en Tactique s’occupent aussi des personnages 5 et 6 ([PR #39](https://github.com/Water130/Dragon-Quest-IX-Waters-Edition/pull/39), `source/party_tactics.py`)** — Extension des boucles de Tactique alliée et des tableaux PV/niveau dans `ov024` (`0x021F7424–0x021FDEB0` + stubs dans `0x023D9030–0x023D90C0`, aucune RAM supplémentaire) afin que les alliés en *Soins avant tout*, *Agir avec sagesse*, etc. soignent, ressuscitent, guérissent, renforcent et protègent les personnages 5 et 6 (et que 5 et 6 se soignent et protègent le groupe). Merci à [@simplysanatori](https://github.com/simplysanatori) pour ces trois PR ! Vérifié sur DeSmuME et melonDS 1.1 (8 Mio, JIT désactivé). [Guide d’installation](INSTALL.md#français)
+
+### v0.11.22 · Version 154 · Compatibilité nord-américaine (YDQE) et icônes d’altérations centrées en combat (PR #25 & #35)
+
+- **Compatibilité nord-américaine (`YDQE`, rév. 0) ([PR #35](https://github.com/Water130/Dragon-Quest-IX-Waters-Edition/pull/35), `source/build.py`)** — Chaque patch `.xdelta` publié ainsi que l’assistant hors ligne acceptent désormais **à la fois la ROM européenne (`YDQP`, rév. 0) et la ROM nord-américaine (`YDQE`, rév. 0)** dans les cinq langues (avec reprise directe des sauvegardes US), en masquant les quatre zones spécifiques EU/US lors de l’encodage et en vérifiant le décodage sur un bruit indépendant.
+- **Icônes d’altérations d’état centrées en combat ([PR #25](https://github.com/Water130/Dragon-Quest-IX-Waters-Edition/pull/25), `source/ailment154.py`)** — Mise à jour en place (136 octets dans les 12 fichiers `water/btl1..6_{fr,en}.bin`, aucune mémoire supplémentaire) pour centrer l’icône de poison, sommeil, paralysie ou confusion sous le nom et masquer temporairement le niveau jusqu’à guérison, comme dans le jeu d’origine. Merci à [@simplysanatori](https://github.com/simplysanatori) pour ces deux PR ! Vérifié sur DeSmuME et melonDS 1.1 (8 Mio, JIT désactivé). [Guide d’installation](INSTALL.md#français)
+
+### v0.11.21 · Version 153 · Résurrection après défaite complète (Issue #37)
+
+- **Résurrection automatique des personnages 5 et 6 à l’église (`ARM9 @ 0x02010614`, `source/wipe153.py`)** — Correction de l’[issue #37](https://github.com/Water130/Dragon-Quest-IX-Waters-Edition/issues/37) dans les cinq langues européennes : après une défaite complète du groupe, les membres 5 et 6 (ID `233` et `234`) ressuscitent désormais automatiquement avec tous leurs PV et PM comme les membres 1 à 4.
+- **Vérifications de défaite à 6 membres (`ov023 @ 0x021ED92C`, `ov017 @ 0x021B7B18`)** — Extension de la vérification de groupe K.O. en combat et du compteur de défaites après combat aux six membres (avec repli à 4 membres en multijoueur via `0x023D53E8`), évitant toute fausse défaite si les membres 1 à 4 tombent alors que 5 ou 6 survivent (52 octets en place, aucune mémoire supplémentaire). Merci à [@rocketzxgamer](https://github.com/rocketzxgamer) pour le signalement ! Vérifié sur DeSmuME et melonDS 1.1 (8 Mio, JIT désactivé). [Guide d’installation](INSTALL.md#français)
 
 ### v0.11.20 · Version 152 · Cinq langues européennes
 
@@ -444,16 +501,17 @@ Mets le jeu à jour même si tu joues déjà en français ou en anglais. La v152
 
 | Version | Changements |
 | --- | --- |
-| 153 | Une nouvelle partie demande la vitesse des combats, de la marche et des messages, puis la difficulté, juste après le nom du personnage. Tout peut être changé plus tard dans Modificateurs. |
-| 153 | La difficulté des Modificateurs a trois choix : Origine, Équilibré et Water’s. Water’s est l’ancien Auto, et les anciennes sauvegardes y restent. Difficile fait maintenant partie de Water’s. |
-| 153 | Équilibré : à quatre membres ou plus, les boss ont plus de PV, de défense et d’agilité mais gardent leur attaque d’origine. Ils jouent parfois une fois de plus, plus souvent avec un grand groupe et avec chaque membre qui a une vocation secondaire. Les troubadours apprennent Protection, Superaccéléro, Mégaprotection, Barrière magique, Décuplo et Superisolation, et leurs bonus pour un allié en touchent aussi un deuxième. Tant que l’attaque d’un membre est augmentée, ses sorts et aptitudes qui ont leurs propres dégâts en font aussi 10 % ou 20 % de plus. Persécutter utilise la dextérité et l’agilité du voleur. Les sages lancent leurs sorts pour 20% de PM en moins. Tant qu’un paladin est en vie, les sorts et souffles de zone infligent 15 % de dégâts en moins à toute l’équipe au lieu de 8 %. [Tous les chiffres](#équilibré) |
-| 153 | Équilibré : deux armes à la fois. Presque comme dans Dragon Quest XI, les deux doivent être du même type. Les épées sont pour les voleurs, les gladiateurs et les troubadours, les poignards pour ces trois vocations et les sommités, les haches pour les gladiateurs, les boomerangs pour les voleurs et les rangers, les baguettes pour les prêtres et les sages, et les éventails pour les troubadours et les sommités. Cela marche avec l’une ou l’autre des deux vocations. L’onglet des boucliers montre alors aussi les armes du même type. La deuxième prend la place du bouclier et frappe aussi, avec sa propre attaque et pour la moitié des dégâts au plus. Une sauvegarde avec une deuxième arme équipée ne se charge pas dans les anciennes versions. Retire-la avant d’y revenir. |
-| 153 | Équilibré : deux boucliers pour encaisser. Un paladin qui a un bouclier peut en tenir un deuxième à la place de l’arme. L’onglet des armes montre alors aussi les boucliers. Les deux comptent pour la défense et le taux de parade, mais les attaques normales sont faibles sans arme. La Contre-offensive d’un paladin utilise maintenant la défense au lieu de l’attaque. Plus la défense est haute, plus elle fait de dégâts, surtout avec deux boucliers. |
-| 153 | Dans les écrans Équiper et Caractéristiques, la première icône montre maintenant le type d’arme tenue, comme un poignard, un éventail ou un arc, au lieu de toujours une épée. L’icône du bouclier fait de même tant qu’une deuxième arme est à cette place. Les 11 nouvelles icônes sont toutes dessinées à la main, pixel par pixel. |
-| 153 | En combat, l’icône d’une altération comme le poison ou le sommeil est centrée sous le nom et le niveau est masqué, comme dans le jeu d’origine. Les icônes de vocation et le niveau reviennent une fois l’altération guérie. |
-| 153 | Un héros laissé chez Tulipe garde sa vocation secondaire. Quand la difficulté change, tout ce qu’un héros ne peut plus porter va dans le sac, boucliers et armures compris. |
-| 153 | Équilibré+ : les boss choisissent mieux. La plupart n’utilisent plus Perturbonde quand il n’y a rien à enlever. Ils n’endorment ou n’étourdissent pas tout le groupe deux tours de suite, et varient plus leurs techniques une fois à la moitié de leurs PV. |
-| 153 | Équilibré+ : les alliés qui suivent une tactique visent plutôt les ennemis qu’ils peuvent achever. Contre un boss, ils montent l’attaque et la défense jusqu’au deuxième niveau. |
+| 156 | Une nouvelle partie demande la vitesse des combats, de la marche et des messages, ainsi que la difficulté, juste après le nom du personnage. Le personnage montre chaque vitesse. Tout se change ensuite dans Modificateurs. |
+| 156 | La difficulté des Modificateurs a quatre choix : Origine, Équil., Équil.+ et Water. Water est l’ancien Auto, et les anciennes sauvegardes y restent. Difficile n’est plus un choix. On peut changer à tout moment sans rien perdre. [Ce que fait chacun](#quatre-difficultés) |
+| 156 | Équil. est le DQ9 Balance Update Patch (2.2) d’Einlanzer0, sans quelques erreurs, comme Protection au niveau 50 pour les paladins. Il est fait pour quatre héros au plus avec une seule vocation. |
+| 156 | Équil.+ est ce patch équilibré pour six héros et deux vocations. Les boss ont plus de PV, jouent plus souvent et choisissent mieux leurs techniques, les alliés qui suivent une tactique aussi, et chaque vocation a son propre talent passif. |
+| 156 | Deux armes dans Équil.+ : la deuxième prend la place du bouclier et frappe aussi, pour environ la moitié des dégâts. Les voleurs apprennent Ambidextrie avec 100 points dans leur propre aptitude, et la deuxième fait alors tous ses dégâts. Une sauvegarde avec une deuxième arme équipée ne se charge pas dans les anciennes versions. Retire-la avant d’y revenir. |
+| 156 | Deux boucliers dans Équil.+ : un paladin peut en tenir un deuxième à la place de l’arme. Contre-offensive y utilise la défense au lieu de l’attaque. |
+| 156 | Dans les écrans Équiper et Caractéristiques, la première icône montre le type d’arme tenue, comme un poignard, un éventail ou un arc, au lieu de toujours une épée. L’icône du bouclier fait de même tant qu’une deuxième arme est à cette place. Les 11 icônes sont toutes nouvelles. |
+| 156 | Un héros laissé chez Tulipe garde sa vocation secondaire. Quand la difficulté change, tout ce qu’un héros ne peut plus porter va dans le sac. |
+| 155 | Bulles de quêtes PNJ/cartes + page Marqueurs dans Modificateurs (PR #36), cibles ennemies sur les 6 héros (PR #38) et Tactiques alliées pour les personnages 5 et 6 (PR #39). |
+| 154 | Compatibilité nord-américaine (`YDQE`) dans les patchs et l’assistant (PR #35) et icônes d’altérations centrées en combat (PR #25). |
+| 153 | Résurrection automatique à l’église après défaite complète et vérifications de défaite corrigées pour les membres 5 et 6 dans les cinq langues (Issue #37). |
 | 152 | Jeu et assistant en cinq langues et correction du blocage après un combat avec plus de huit quêtes. |
 | 151 | Jusqu’à 32 quêtes simultanées avec reprise automatique des sauvegardes existantes. |
 | 150 | Intégration des PR #28, #29, #32 et #34 (`@simplysanatori`) : alternance des icônes d’effet des petits cadres lorsqu’elles ne tiennent pas toutes (`source/native/battle_icons150.c`), refonte Thumb de la page `SELECT` avec icônes, colonne Soins, noms complets défilants et onglet Ennemis (`source/native/effects151.c`, `source/battle_popup.py`), trois nouvelles lignes Combat dans Modificateurs (`Icônes d’effet`, `Alternance`, `Défilement` dans `source/modifiers.py`, `source/native/modifiers150.c`, `source/native/modifiers151.c`), 13 familles d’icônes de sorts redessinées (`source/spell_icons.py`) et les 220 icônes d’objets 10×10 restantes complétant l’ensemble des 232 (`source/item_icons.py`). |
@@ -500,7 +558,7 @@ Mets le jeu à jour même si tu joues déjà en français ou en anglais. La v152
 
 ### Équilibrage des ennemis
 
-Ce sont les chiffres de Water’s, la difficulté normale. [Équilibré](#équilibré) a les siens, et Origine laisse tous les ennemis comme dans le jeu d’origine.
+Ce sont les chiffres de Water. Les [trois autres difficultés](#quatre-difficultés) ont les leurs.
 
 **La difficulté s’adapte à ton groupe au début de chaque combat.** Dans les zones concernées, les ennemis gardent leurs statistiques d’origine face à un groupe d’un à trois personnages. Les ennemis reçoivent 15 % du renforcement de la v128 à quatre, 50 % à cinq et 100 % à six. Aucune option à activer.
 
@@ -524,47 +582,71 @@ Le tableau donne les multiplicateurs appliqués aux valeurs d’origine. Le jeu 
 
 **Les onze fiches de gluants métalliques gardent leurs PV d’origine.** Ces paliers ne modifient ni les taux de butin ni les multiplicateurs d’EXP. À partage identique, le bonus de base des gluants métalliques et le multiplicateur individuel de combat donnent toujours environ **×3 d’EXP**.
 
-### Équilibré
+### Quatre difficultés
 
-Équilibré est un choix de la difficulté dans Modificateurs. Avec un groupe plus grand, les boss tiennent plus longtemps et agissent plus souvent, sans frapper plus fort que dans le jeu d’origine.
+Elles sont sous Difficulté dans Modificateurs, et une nouvelle partie en demande une. Les quatre gardent tout ce qui rend le jeu plus confortable.
 
-| Effectif | PV des boss | Attaque | Défense | Base des sorts | Agilité | Un tour de plus |
+| | Origine | Équil. | Équil.+ | Water |
+| --- | --- | --- | --- | --- |
+| Ce que c’est | Le jeu d’origine | Le DQ9 Balance Update Patch (2.2) d’Einlanzer0, sans quelques erreurs | Ce patch, équilibré pour six héros et deux vocations | L’ancien Auto |
+| Groupe | Jusqu’à 6 | Jusqu’à 4 | Jusqu’à 6 | Jusqu’à 6 |
+| Deux vocations | Oui | Non | Oui | Oui |
+| Les dix nouveaux sorts | Non | Non | Oui | Oui |
+| Talents passifs | Aucun | Aucun | Ceux de Water, certains changés | Ceux de Water |
+| Deux armes | Non | Non | Oui | Non |
+| Boss à 4 ou plus | D’origine | Ceux du patch | Plus de PV et de tours | [Plus forts](#équilibrage-des-ennemis) |
+
+Avec Équil., les héros 5 et 6 vont chez Tulipe à Ablithia et les vocations secondaires sont masquées. Leurs niveaux, leur expérience et leurs points restent et reviennent avec une autre difficulté. Les deuxièmes armes et boucliers retournent dans le sac en dehors d’Équil.+.
+
+#### Boss et alliés dans Équil.+
+
+| Effectif | PV des boss | Attaque | Défense | Base des sorts | Agilité | Tours de plus en 12 tours |
 | --- | ---: | ---: | ---: | ---: | ---: | --- |
-| 1 à 3 | ×1 | ×1 | ×1 | ×1 | ×1 | Jamais |
-| 4 | ×2,15 | ×1 | ×1,0375 | ×1 | ×1,045 | De jamais à un tour sur trois |
-| 5 | ×2,8 | ×1 | ×1,125 | ×1 | ×1,15 | D’un tour sur trois à un sur deux |
-| 6 | ×3,5 | ×1 | ×1,25 | ×1 | ×1,3 | D’un tour sur deux à trois sur quatre |
+| 1 à 3 | ×1 | ×1 | ×1 | ×1 | ×1 | Aucun |
+| 4 | ×2 | ×1 | ×1 | ×1 | ×1,045 | 0 à 4 |
+| 5 | ×2,6 | ×1 | ×1,05 | ×1 | ×1,15 | 4 à 6 |
+| 6 | ×3,2 | ×1 | ×1,1 | ×1 | ×1,3 | 6 à 9 |
 
-Le premier chiffre vaut pour un groupe sans vocation secondaire, le dernier pour un groupe où tout le monde en a une. C’est une probabilité, donc une moyenne. Les boss qui jouent déjà trois fois n’ont pas de quatrième action. Les monstres ordinaires ont les mêmes chiffres qu’avec Water’s. Seuls certains des plus forts des antres ont 1,4 fois ces PV.
+Ces tours sont une probabilité, donc une moyenne. Le premier chiffre vaut pour un groupe sans vocation secondaire, le dernier pour un groupe où tout le monde en a une. Les boss qui jouent déjà trois fois n’ont pas de quatrième action. Les monstres ordinaires ont les mêmes chiffres qu’avec Water. Seuls certains des plus forts des antres ont 1,2 à 1,4 fois ces PV.
 
-- **Les troubadours** apprennent Protection au niveau 6, Superaccéléro au 14, Mégaprotection au 28, Barrière magique au 34, Décuplo au 40 et Superisolation au 45. Quand ils augmentent une statistique ou une résistance d’un allié, un deuxième en profite aussi, celui qui en a le moins. Cela marche aussi avec le troubadour en vocation secondaire.
-- **Une attaque augmentée** aide aussi les sorts et aptitudes qui ont leurs propres dégâts, de 10 % pour un niveau et 20 % pour deux.
-- **Persécutter** utilise la dextérité et la moitié de l’agilité du voleur quand cela fait plus de dégâts.
-- **Les paladins** réduisent de 15 % les dégâts des sorts et souffles de zone pour toute l’équipe, au lieu de 8 %.
-- **Deux armes** du même type peuvent être équipées à la fois. Il faut une de ces vocations, principale ou secondaire, et pouvoir équiper l’arme :
+- La plupart des boss n’utilisent pas Perturbonde quand il n’y a rien à enlever, n’endorment ou n’étourdissent pas tout le groupe deux tours de suite, et varient plus leurs techniques sous la moitié de leurs PV.
+- Les alliés qui suivent une tactique visent les ennemis qu’ils peuvent achever, et montent l’attaque et la défense jusqu’au deuxième niveau contre les boss.
 
-  | Vocation | Deux |
+#### Deux armes dans Équil.+
+
+- La main principale tient une des armes propres à la vocation. L’autre peut tenir le même type si cela convient à la vocation, ou tout autre type avec 100 points. Un héros avec deux vocations a les armes des deux. Les lances, les bâtons et les arcs ne vont pas par deux.
+
+  | Deux | Vocations |
   | --- | --- |
-  | Voleur, gladiateur | Épées, poignards |
-  | Troubadour, sommité | Éventails, poignards |
+  | Épées | Voleur, troubadour, gladiateur |
+  | Poignards | Voleur |
+  | Haches, marteaux | Gladiateur |
+  | Baguettes | Prêtre, sage |
+  | Éventails | Troubadour, sommité |
+  | Boomerangs | Ranger, sommité |
 
-  La deuxième arme prend la place du bouclier. Son attaque ne compte que pour le deuxième coup, qui fait la moitié des dégâts et jamais plus de la moitié de ceux de la main principale. Les aptitudes qui frappent deux fois avec une lame du Faucon le font aussi ici, comme Lame du dragon, Attaque du faucon et Dague toxique. Une lame du Faucon en main principale frappe deux fois à pleine puissance, comme dans le jeu d’origine, et une deuxième arme n’y ajoute rien. La deuxième arme retourne dans le sac quand l’arme principale ou la vocation ne convient plus.
-- **Deux boucliers** sont réservés aux paladins, que ce soit la vocation principale ou secondaire. Le deuxième prend la place de l’arme tant que le premier est équipé. Les deux comptent entièrement pour la défense et le taux de parade. Les attaques normales n’ont alors que la force. Il retourne dans le sac quand le premier bouclier est retiré ou que la vocation ou la difficulté change.
-- **La Contre-offensive** utilise la défense du paladin au lieu de l’attaque, aussi quand elle est augmentée ou réduite. Elle fait les trois quarts d’un coup normal avec un bouclier et un coup entier avec deux. Elle faisait la moitié d’un coup, et la fait toujours pour les autres.
+- L’autre main frappe avec sa propre attaque pour environ la moitié des dégâts, et jamais plus de la moitié de ceux de la main principale. Avec Ambidextrie elle fait tous ses dégâts, avec toutes les vocations, mais jamais plus que la main principale.
+- Les effets d’une arme ne comptent que pour ses propres coups. Une lame du Faucon dans chaque main frappe quatre fois.
+- Derrière un boomerang ou un fouet, la plupart des deuxièmes armes ne touchent que le premier ennemi.
+- Seuls les paladins peuvent tenir deux boucliers, que ce soit leur vocation principale ou secondaire. Les deux comptent entièrement pour la défense et le taux de parade. Les attaques normales n’ont alors que la force et ne touchent qu’une fois.
+- Contre-offensive utilise la défense du paladin au lieu de l’attaque. Elle fait les trois quarts d’un coup normal avec un bouclier et un coup entier avec deux.
 
-Avec un autre choix qu’Équilibré, les deuxièmes armes et boucliers retournent dans le sac à la fermeture du menu Modificateurs. Les sorts appris par un troubadour restent.
+#### Vocations
 
-<details>
-<summary>Archives · v0.10.0-beta.4 et versions antérieures · versions 57 à 69</summary>
-
-Ces archives décrivent les anciennes versions. La compatibilité actuelle et le catalogue permanent sont présentés plus haut.
-
-| Build | Changements |
-| --- | --- |
-| 69 | Les parchemins disparaissent une fois toutes les recettes du livre apprises, y compris sur une partie existante. Corrections des déplacements en combat et des gains d’EXP. Ajout de l’option melonDS 1.1 dans l’assistant. |
-| 68 | Le R rouge de la quête 001 apparaît après sa première réussite. Les dix sorts ajoutés ont une icône. Les mains nues se distinguent de l’Artiste martial. Les places 5 et 6 et les invités comptent dans les enchaînements, plafonnés à ×2. |
-| 67 | Le journal affiche les six personnages. Les PV s’affichent lors des dégâts dans les marais. Ajout d’icônes aux sorts et aptitudes de vocation. |
-| 65–66 | Mention Water’s Edition sur l’écran titre et affichage deux fois plus rapide des dialogues à vitesse normale. |
+| Vocation | Équil. | Équil.+ en plus |
+| --- | --- | --- |
+| Guerrier | Moins de force et de vitalité | 35 % de chances d’encaisser un coup pour un allié sous le quart de ses PV |
+| Prêtre | Plus de soins magiques, apprend Résurrection | Un soin sur un allié en soigne aussi un deuxième, d’un tiers |
+| Mage | Plus de puissance magique, apprend Explosion magique | 10 % de chances d’un sort à 50 % de dégâts en plus, Explosion magique plus forte |
+| Artiste martial | Moins de force, plus de PM | 5 % de coups critiques en plus au lieu de la contre-attaque |
+| Voleur | Plus d’adresse et de charme, aucun sort | Ses altérations réussissent plus souvent, Persécutter utilise l’adresse, Antipoison au niveau 4 et Évac’ au 12 |
+| Troubadour | Apprend Superaccéléro, Multisoin et Mégaglace | Apprend Protection au niveau 6 et Décuplo au 40, et ses bonus pour un allié en touchent un deuxième |
+| Gladiateur | Moins de force et de vitalité, plus d’agilité | Inflige et subit 10 % de dégâts en plus |
+| Armagicien | Apprend Bang, Superbang et Mégabang, perd la plupart des sorts d’altération | Apprend Mégaltération au niveau 22 et Décuplo au 34 |
+| Paladin | Moins de vitalité, plus de soins magiques | Le groupe subit 15 % de dégâts en moins des sorts et souffles de zone |
+| Sage | Plus de puissance magique et de soins magiques, Médecine douce pour tout le groupe | Lance ses sorts pour 20 % de PM en moins |
+| Sommité | Beaucoup plus de puissance magique, apprend Multisoin, Omnisoin et des sorts d’altération | Apprend Multisoin au niveau 38 au lieu de 22 |
+| Ranger | Apprend la plupart de ses sorts plus tôt | 20 % de dégâts en plus aux ennemis avec une altération ou une statistique réduite |
 
 ### Historique · builds 57 à 64
 

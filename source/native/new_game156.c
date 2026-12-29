@@ -1,4 +1,4 @@
-/* The questions about the game's settings in a new game, Build 153 by @simplysanatori. They come right after
+/* The questions about the game's settings in a new game, Build 156 by @simplysanatori. They come right after
  * the character is confirmed. new_game.py draws the pages and puts them in water/new_game. Each part of such
  * a file is an address, a size and what goes there.
  *

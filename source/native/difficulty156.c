@@ -1,4 +1,4 @@
-/* Build 153: the four difficulties, by @simplysanatori. See difficulties.py for their tables and for the places
+/* Build 156: the four difficulties, by @simplysanatori. See difficulties.py for their tables and for the places
  * that ask which one it is.
  *
  * Water's is the mod as it was. The other three have their own levels, skill bonuses, spell lists, moves and enemies
@@ -90,7 +90,7 @@ static void learn(u32 p,const u8 *list,u32 all){
 }
 static u32 data(void){return FN(0x2010838,u32)(game());}
 /* What their vocations can't use any more goes in the bag, or stays on while the bag is full of it: 99 is all the game
- * keeps. two_weapons153.c looks after a second weapon or shield. Returns 0 for someone who wears nothing (yet). */
+ * keeps. two_weapons156.c looks after a second weapon or shield. Returns 0 for someone who wears nothing (yet). */
 static u32 drop(u32 id,u32 p){
     u32 worn=0,bag=data()+0x1d4;
     for(u32 i=0,slots=0xa6571098;i<8;i++,slots>>=4){    /* Weapon, shield and the rest, in the game's order */

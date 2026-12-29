@@ -2,7 +2,15 @@
 
 [English](README.md) · [Index du code](history/README.md) · [Installation pour jouer](../INSTALL.md#français)
 
-Ce dossier contient le code du mod. **Pour reconstruire la version 153, utilise le patch public de la version 126 (v0.11.0) et ta copie européenne du jeu d’origine.** L’assistant actuel v0.11.20 distribue la version 152. Le script la vérifie avant de passer à la version 153.
+Ce dossier contient le code du mod. **Pour reconstruire la version 156, utilise le patch public de la version 126 (v0.11.0) et ta copie européenne du jeu d’origine.** L’assistant actuel v0.11.23 distribue la version 155. Le script la vérifie avant de passer à la version 156.
+
+La v156 ajoute les quatre difficultés : leurs tables viennent de [difficulties.py](difficulties.py) et [balance_patch.py](balance_patch.py), et [difficulty156.c](native/difficulty156.c) passe de l’une à l’autre. [rebalance.py](rebalance.py) et [rebalance156.c](native/rebalance156.c) contiennent les boss, les talents passifs et l’IA d’Équil.+, et [two_weapons.py](two_weapons.py), [two_weapons156.c](native/two_weapons156.c) et [left_hand.py](left_hand.py) les deux armes ou boucliers. [new_game.py](new_game.py), [new_game156.c](native/new_game156.c) et [hero_moves.py](hero_moves.py) demandent les vitesses et la difficulté dans une nouvelle partie. Les mouvements et les chiffres du jeu d’origine sont créés à partir du jeu du joueur pendant la compilation.
+
+La v155 intègre [quest_bubbles.py](quest_bubbles.py) et [quest_markers.py](quest_markers.py) (PR #36 : bulles de quêtes PNJ/cartes et 4ᵉ page Marqueurs dans Modificateurs via `native/modifiers155.c`), [enemy_targets.py](enemy_targets.py) (PR #38 : 78 règles d’IA ennemie étendues à 6 membres) et [party_tactics.py](party_tactics.py) (PR #39 : IA Tactique alliée étendue aux personnages 5 et 6).
+
+La v154 intègre [ailment154.py](ailment154.py) (PR #25 : icônes d’altérations centrées sur les 12 fichiers de combat, 0 octet de RAM supplémentaire) et la génération de patchs partagés EU (`YDQP`) + US (`YDQE`, PR #35 via `REGIONAL` dans [build.py](build.py) ; seul le jeu européen reste nécessaire pour compiler).
+
+La v153 ajoute [wipe153.py](wipe153.py) (52 octets en place, aucune mémoire supplémentaire) après la v152 pour ressusciter les personnages 5 et 6 après une défaite complète (`ARM9 @ 0x02010614`) et étendre les vérifications de défaite aux six membres (`ov023 @ 0x021ED92C`, `ov017 @ 0x021B7B18`, Issue #37).
 
 La v152 corrige aussi la lecture du journal après une victoire et adapte à 32 entrées la liste des objectifs de combat. Elle ajoute [le module de localisation](euro152.py) et [ses traductions](locale152.py). Ajoute `--language de`, `--language it` ou `--language es` à la commande. Les options `en` (par défaut) et `fr` génèrent le même patch. Règle la langue du firmware en conséquence. Voir les [empreintes par langue](../INSTALL.md#français).
 
@@ -29,8 +37,8 @@ py -3.12 -m venv ../../work/venv
 | SHA-256 | Valeur attendue |
 | --- | --- |
 | Jeu d’origine | `f305494b1059b2bea0b253777f660018b4cc5e74c43ac422732de6bbe7a63b1f` |
-| Jeu en version 152 (EN / FR) | `cd0af08f0f9639f537a71de885a43040074e95201467dbf3ed22e3f196162abb` |
-| Patch v0.11.20 publié | `9c7fc98ae33db86f5c0c4a38ff5944fb15026bf815e4a272c883b330133c98c9` |
+| Jeu en version 156 (EN / FR) | `b0bcd791cce1a629fc4d44e5e568cc68832e95f2c1bbcbb1f660580486a965b0` |
+| Patch de la version 156 (EN / FR) | `1b4eeb49f6b46b41027c0132ea752c8522847fb8fbf372f689532e29c0f19f97` |
 
 Le script vérifie les fichiers d’entrée, les versions intermédiaires et le résultat après réapplication du patch. Un autre encodeur xdelta peut produire un patch différent pour un jeu identique. Les images temporaires restent dans le dossier de sortie ou le dossier indiqué avec `--work`, puis sont supprimées. Aucune sauvegarde ni aucun émulateur ne sont nécessaires.
 
@@ -50,7 +58,7 @@ Commence par **un réglage** dans [customize.py](customize.py). Par exemple, `SK
 
 Pour modifier le C, remplace le multiplicateur `5u` par `7u` dans [affinity81.inc](native/affinity81.inc) et recompile avec `--custom`. Chaque vocation compatible accorde alors sept points de pourcentage de bonus. Consulte [mod.py](mod.py) pour les appels, les adresses fixes et les routines remplacées au fil des versions. Garde les vérifications actives. Déplacer une fonction peut perturber un autre menu.
 
-Le mode personnalisé conserve les vérifications des entrées et la réapplication du patch. Il ignore les vingt et une empreintes attendues des versions 127, 128, 129, 130, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152 et 153. Applique le résultat **une seule fois sur une copie d’origine** avec xdelta3. Teste avec une sauvegarde séparée. Le script ne met pas à jour les descriptions, ne redistribue pas les points déjà investis et ne vérifie pas les effets en jeu.
+Le mode personnalisé conserve les vérifications des entrées et la réapplication du patch. Il ignore les vingt-quatre empreintes attendues des versions 127, 128, 129, 130, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155 et 156. Applique le résultat **une seule fois sur une copie d’origine** avec xdelta3. Teste avec une sauvegarde séparée. Le script ne met pas à jour les descriptions, ne redistribue pas les points déjà investis et ne vérifie pas les effets en jeu.
 
 ```powershell
 xdelta3 -d -s ../../work/clean.nds ../../work/ma-version.xdelta ../../work/essai.nds

@@ -1,4 +1,4 @@
-/* Two weapons, or two shields, Build 153 by @simplysanatori.
+/* Two weapons, or two shields, Build 156 by @simplysanatori.
  *
  * The second weapon goes in the shield's place. With the Rebalanced+ difficulty it hits too, for about half, and its own
  * Attack counts for that hit only. Whoever has learned the skill for 100 points in Acquisitiveness, the Thief's own
@@ -32,14 +32,14 @@ typedef unsigned int u32;
 #define FN(n,...) ((u32(*)(__VA_ARGS__))(n))
 #define RESIDENT __attribute__((noinline,used,section(".resident")))
 #define OTHER __attribute__((noinline,used,section(".other")))      /* Behind the small steps */
-#define OLD __attribute__((noinline,used,section(".old")))          /* In the place of the old EXP bar */
+#define SOME __attribute__((noinline,used,section(".some")))        /* In the extra memory too, before the second models */
 #define FAR __attribute__((noinline,used,section(".far")))          /* In the extra memory */
 #define OTHER_DATA __attribute__((section(".other.data")))
 #define SCREEN __attribute__((used,section(".screen")))
 #define STATUS __attribute__((used,section(".status")))    /* The Attributes screen's overlay */
 #define HERE __attribute__((section(".status.tables")))
 
-extern u8 rebalanced[],refresh[],damage[];    /* Of the other parts of Build 153 */
+extern u8 rebalanced[],refresh[],damage[];    /* Of the other parts of Build 156 */
 /* Hidden from the compiler, which would call these directly and never leave the short form of instructions */
 static inline u32 far(const void *p){__asm__("":"+l"(p));return (u32)p;}
 /* Someone's data: their weapon, the shield's place, and those two items */
@@ -78,7 +78,7 @@ OTHER static u32 kind(u32 id){
 }
 /* The number of the picture for their main weapon or the shield's place: 0 for a sword, 12 for a shield */
 enum {SHIELD_ART=12};
-OLD static u32 look(u32 p,u32 place){
+SOME static u32 look(u32 p,u32 place){
     u32 item=p+(place?SHIELD:WEAPON);
     return p&&weapon(H(item,ID))?W(item,8)>>4&15:place||(p&&shield(H(item,ID)))?SHIELD_ART:0;
 }
@@ -90,7 +90,7 @@ RESIDENT static u32 fits(u32 p,u32 other){    /* If they can have that kind in t
 }
 RESIDENT u32 both(u32 p){return fits(p,kind(H(p,SHIELD+ID)))&&on();}
 /* A Paladin with a shield: they can hold another one instead of a weapon. */
-OLD static u32 tank(u32 p){
+SOME static u32 tank(u32 p){
     return p&&(W(p,0x950)==PALADIN||B(p,0x193)==0xd0+PALADIN)&&shield(H(p,SHIELD+ID))&&on();
 }
 static inline u32 divide(u32 a,u32 b){
@@ -183,13 +183,13 @@ RESIDENT u32 order(u32 index,u32 hits,u32 a,u32 id){
 
 /* What a hit is worked out from: the Attack of who does it, or a Paladin's Defence for Blockenspiel */
 enum {BLOCKENSPIEL=134,DEADLY=163};    /* A move, and what 100 points in Acquisitiveness give */
-OLD static u32 bash(u32 a,u32 p){return (W(a,4)&4095)==BLOCKENSPIEL&&tank(p);}
+SOME static u32 bash(u32 a,u32 p){return (W(a,4)&4095)==BLOCKENSPIEL&&tank(p);}
 OTHER u32 strength(u32 state,u32 a,u32 who){    /* Enemies have that skill too */
     u32 id=H(who,4);
     return H(state,member(id)&&bash(a,W(who,0x150))?10:8);
 }
 
-OLD void second(u32 ctx,u32 f,u32 a,u32 hits,u32 index){
+SOME void second(u32 ctx,u32 f,u32 a,u32 hits,u32 index){
     FN(far(damage),u32,u32,u32,u32)(ctx,f,a,hits);
     u32 n=W(f,0x54),id=H(f,0xd2);
     if(!n||!a||!member(id))return;
@@ -204,7 +204,7 @@ OLD void second(u32 ctx,u32 f,u32 a,u32 hits,u32 index){
 }
 
 /* Someone's stats are worked out again after every change of equipment or vocation. */
-OLD void tidy(u32 p){
+SOME void tidy(u32 p){
     u32 id=H(p,0x568);
     if(member(id))for(u32 place=0;place<2;place++){
         u32 item=H(p,(place?SHIELD:WEAPON)+ID),who;
@@ -222,11 +222,11 @@ OLD void tidy(u32 p){
 __attribute__((used,section(".screen.data"))) u32 mixed[2]={0};
 /* The same number while someone chooses from that list. The screen's code is only there while it's open. */
 enum {MODE=0x3db8,OPEN_WORD=0xebfaec99};
-OLD static u32 choosing(void){return W(0x21555cc,0)==OPEN_WORD&&mixed[0]&&B(mixed[1],MODE)?mixed[0]:0;}
+SOME static u32 choosing(void){return W(0x21555cc,0)==OPEN_WORD&&mixed[0]&&B(mixed[1],MODE)?mixed[0]:0;}
 /* The information on the top screen: which place an item is compared with, by its kind, */
-OLD u32 compared(u32 type){u32 list=choosing();return list&&type<2?2-list:type;}
+SOME u32 compared(u32 type){u32 list=choosing();return list&&type<2?2-list:type;}
 /* and if they're wearing it. Another one of the same item can still go in the other hand. */
-OLD u32 worn(u32 person,u32 id){
+SOME u32 worn(u32 person,u32 id){
     const u16 *saved=(u16*)FN(0x2052e24,u32)(FN(0x200ff2c,u32,u32)(game(),person));
     u32 list=choosing();
     if(list)return saved[9-list]==(u16)id;

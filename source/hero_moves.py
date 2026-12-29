@@ -1,4 +1,4 @@
-"""Build 153: how the character shows the speeds in a new game.
+"""Build 156: how the character shows the speeds in a new game.
 
 The character creator's figure can only stand. The slice and the run are the ones with a sword from battles and from
 walking around, taken from the player's own copy of the game. That character has fewer joints, but they have the same names

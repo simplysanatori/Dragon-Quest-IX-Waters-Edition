@@ -1,4 +1,4 @@
-/* Build 153: what the Rebalanced+ difficulty does on top of its tables. Everything here asks the Modifiers menu for
+/* Build 156: what the Rebalanced+ difficulty does on top of its tables. Everything here asks the Modifiers menu for
  * the choice when it's needed, so switching works right away and the others stay as they were.
  *
  * Bosses with four to six members have more HP and a bit more Defence, but the Attack and spells of the original.
@@ -161,7 +161,7 @@ USED const void *spell_list(void){
     u32 mode=B(0x27cffc7,0)-4;
     return spells[mode<2?7:mode!=2];
 }
-/* The game works out someone's stats again, and where Build 97 gave Mages their new spells: now in difficulty153.c */
+/* The game works out someone's stats again, and where Build 97 gave Mages their new spells: now in difficulty156.c */
 USED void refresh(u32 p){FN(W(0x2700000,4),u32)(p);}
 
 /* The place of a buff in the list of stages */

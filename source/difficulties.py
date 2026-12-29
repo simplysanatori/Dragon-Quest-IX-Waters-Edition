@@ -1,5 +1,5 @@
-"""Build 153: the tables of the four difficulties. Water's keeps the files the game already has. The other three
-get their own folder with a copy of every table, and native/difficulty153.c opens the one that belongs to the
+"""Build 156: the tables of the four difficulties. Water's keeps the files the game already has. The other three
+get their own folder with a copy of every table, and native/difficulty156.c opens the one that belongs to the
 difficulty: levels, moves, skill trees, spell lists and enemies.
 
   water/o  Original: the tables of the clean game
@@ -11,9 +11,10 @@ import struct
 import subprocess
 
 import balance_patch as patch
+import quest_markers
 from euro152 import col, repack
 from formats import archive, tagged
-from modifiers import CODE as MENU, LOADER, NAMES, _section
+from modifiers import LOADER, _section
 from rebalance import expand
 
 TABLES = ["actdt_a.gp2", "actdt_b.gp2", "mon_btldata.nat", "mon_moddata.nat", "skilltable.bin", "spelltable.bin",
@@ -42,7 +43,7 @@ LEFT_OUT = {
     "map": {166: None},    # King cureslime, surely meant for the Metal king slime below it
 }
 
-# Water's ten new spells. Seven of them go in the list in native/rebalance153.c, a vocation has room for 20 here.
+# Water's ten new spells. Seven of them go in the list in native/rebalance156.c, a vocation has room for 20 here.
 NEW_SPELLS = {2: {61: 8, 62: 30}, 11: {67: 64}}
 OTHER_SPELLS = [(2, 65, 55), (3, 71, 10), (3, 25, 34), (3, 68, 66), (10, 66, 46), (10, 69, 72), (2, 70, 68)]
 
@@ -67,7 +68,7 @@ PLUS = {
 
 # The Thief's own skills in Rebalanced+: Treasure Eye Land instead of Nose for Treasure at 42 points, and at 100
 # Dually Deadly from Dragon Quest XI. The second weapon then does full damage with any vocation, see
-# native/two_weapons153.c. The Spanish name is the one of Dragon Quest XI, the French, German and Italian are drafts.
+# native/two_weapons156.c. The Spanish name is the one of Dragon Quest XI, the French, German and Italian are drafts.
 AT_42, AT_100, TREASURE_EYE_LAND = 159, 163, 213
 LEARNS = 23     # A new message, the game has them up to 22
 DUALLY_DEADLY = {"en": ("Dually Deadly", "<Cap><ACTOR> learns Dually Deadly!"),
@@ -332,44 +333,19 @@ ABOUT = {
            "Atributos, conjuros y rivales originales.|Correcciones de Einlanzer0 (parche 2.2). 4 héroes, una vocación.|"
            "Equil. con 6 héroes, dos vocaciones y dos armas.|Rivales más fuertes desde 4 héroes."),
 }
-# The first and last string of each text that Build 152 translated in the menu, and where it is
-TRANSLATED = ((("menu", NAMES), "Modifiers", "Fast"),
-              (("resident", MENU), "Battles give no EXP.", "Effects scroll faster on the SELECT page."),
-              (("menu", NAMES), "Allows you to change settings such as EXP, speed and difficulty.", None))
 
 
-def translation(source, mod, written, language):
-    """Puts the text of Build 152 into what Build 151 wrote, which makes that its new `written`, and returns a
-    function that puts it into the new menu."""
-    written = dict(written)
-    if language not in ("de", "it", "es"):
-        return written, bytes
-    rom = mod.ndspy.rom.NintendoDSRom.fromFile(str(source))
-    arm9, menu = bytes(rom.arm9), rom.loadArm9Overlays([2])[2]
-    data = {"resident": (arm9, LOADER - _section(arm9, LOADER)), "menu": (menu.data, menu.ramAddress)}
-    pairs = []
-    for (where, at), first, last in TRANSLATED:
-        block, (now, base) = written[where, at], data[where]
-        start = block.index(first.encode() + b"\0")
-        end = block.rindex((last or first).encode() + b"\0") + len(last or first) + 1
-        old, new = block[start:end], bytes(now[at - base + start:at - base + end])
-        written[where, at] = block[:start] + new + block[end:]
-        new = new.rstrip(b"\0") + b"\0"
-        for texts in (CHOICES, ABOUT):
-            for part, lines in ((old, texts["en"]), (new, texts[language])):
-                before, after = (col(line.split("|")) for line in lines)
-                if before in part and (last or first) != first:
-                    assert part.count(before) == 1
-                    old, new = (old.replace(before, after), new) if part is old else (old, new.replace(before, after))
-        pairs.append((old, new))
-
-    def translate(part):
-        for old, new in pairs:
-            if old in part:
-                assert part.count(old) == 1 and len(new) <= len(old), (language, len(old), len(new), old[:20])
-                part = part.replace(old, new.ljust(len(old), b"\0"))
-        return part
-    return written, translate
+def translation(written, language):
+    """What puts Build 155's text into the new menu, with these choices in it. `written` is what Build 155 wrote."""
+    pairs = [(old, new) for old, new in written["texts"]]
+    for texts in (CHOICES, ABOUT) if pairs else ():
+        (english, ours), (before, after) = ([col(line.split("|")) for line in texts[key]] for key in ("en", language))
+        found = [n for n, (old, _) in enumerate(pairs) if english in old]
+        assert len(found) == 1
+        old, new = pairs[found[0]]
+        assert old.count(english) == new.count(before) == 1
+        pairs[found[0]] = old.replace(english, ours), new.replace(before, after)
+    return quest_markers.translator(pairs, language)
 
 
 # In the Modifiers menu, when someone would have to leave: that there's room for them, and that there isn't
@@ -386,7 +362,7 @@ LEAVE = {
            "Solo para cuatro héroes, pero Petricia no tiene sitio. No cambiará nada."),
 }
 
-# native/difficulty153.c and the gates go into a part of the extra memory that nothing uses, and what it reads into
+# native/difficulty156.c and the gates go into a part of the extra memory that nothing uses, and what it reads into
 # another one. New blocks of the ARM9 file take them there.
 CODE, DATA, ROOM = 0x02700000, 0x0277F000, 0x1000
 API = "open person changed save load vocation early notice stay".split()
@@ -435,7 +411,7 @@ def _gate(neutral, limit):
 
 
 def _build(zig, work, source, opened, texts):
-    folder = work / "b153"
+    folder = work / "b156"
     folder.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ)
     env.setdefault("ZIG_GLOBAL_CACHE_DIR", str(work / "zig-global"))
@@ -464,7 +440,7 @@ SECTIONS {{
 
 
 def _memory(trees, weapons, spells, taught, moves):
-    """memory.bin, see the struct in native/difficulty153.c"""
+    """memory.bin, see the struct in native/difficulty156.c"""
     rows = b"".join(bytes(row) for row in spells)
     assert len(rows) < 384 and len(trees) == TREES_SIZE and len(weapons) == 24 and len(taught) == 9
     return (trees.ljust(68, b"\0") + weapons + taught.ljust(12, b"\0") + rows.ljust(384, b"\0")
@@ -535,8 +511,8 @@ def apply(source, clean, zig, work, mod, language):
 
     # The code, and one gate for each place. The game's own way to open a file starts with two instructions of the old one.
     old = "push {r4-r6,lr}; mov r6,r2"
-    size = len(_build(zig, work, mod.NATIVE / "difficulty153.c", CODE, words)[0])
-    code, to = _build(zig, work, mod.NATIVE / "difficulty153.c", CODE + size, words)
+    size = len(_build(zig, work, mod.NATIVE / "difficulty156.c", CODE, words)[0])
+    code, to = _build(zig, work, mod.NATIVE / "difficulty156.c", CODE + size, words)
     assert len(code) == size
     code += asm(f"{old}; b 0x020D8BAC", CODE + size)
 

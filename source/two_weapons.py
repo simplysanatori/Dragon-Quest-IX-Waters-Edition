@@ -1,5 +1,5 @@
-"""Build 153: two weapons or two shields, see native/two_weapons153.c. This puts that code in the rest of
-the two places that rebalance.py uses, in the place of an old EXP bar, and behind the Equip and Attributes screens'
+"""Build 156: two weapons or two shields, see native/two_weapons156.c. This puts that code in the rest of
+the two places that rebalance.py uses, in the extra memory, and behind the Equip and Attributes screens'
 own code, and connects it to the game."""
 import os
 import struct
@@ -9,10 +9,10 @@ import left_hand
 from modifiers import LOADER, _section
 from rebalance import CODE_END, STEPS_END, expand
 
-MODELS, HEAP_END = 0x026FA000, 0x02700000    # The last 24 KB of the extra memory
+MODELS, HEAP_END = 0x026FA000, 0x02700000    # The last 25 KB of the extra memory, together with SOME
 MOVEMENT = 0x026FE010                       # Behind the six models
 SCREEN, STATUS = 5, 4                       # The overlays of the Equip and Attributes screens
-OLD, OLD_END = 0x027B20F8, 0x027B2454       # Drew the EXP bars after a battle, until Build 108 replaced it
+SOME, SOME_END = 0x026F9C00, MODELS         # A part of the code
 NO_SHIELD = 0x5200                          # All weapons have a lower number than this, all shields a higher one
 # The kinds of weapon for the first two icons of those screens, all hand-drawn. The number is how light a pixel is,
 # in the three greys of the game's own sword, which isn't here because the game already has it.
@@ -70,7 +70,7 @@ def _art():
 
 
 def _build(zig, work, source, names, start, at, screen, status, extra):
-    folder = work / "b153"
+    folder = work / "b156"
     folder.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ)
     env.setdefault("ZIG_GLOBAL_CACHE_DIR", str(work / "zig-global"))
@@ -86,17 +86,17 @@ def _build(zig, work, source, names, start, at, screen, status, extra):
     api = "twice second model tidy grid equip mixed tabs names strength compared worn price order hand back both reach shorter".split()
     (folder / "two.ld").write_text(f"""{values}SECTIONS {{
   . = {screen:#x}; .screen : {{ {' '.join(f'LONG({name})' for name in api)} *(.screen .screen.data) *(.text .text.*) *(.rodata .rodata.*) . = ALIGN(4); }}
-  . = {at:#x}; .other : {{ *(.other) *(.other.data) . = ALIGN(4); }}
-  . = {OLD:#x}; .old : {{ *(.old) . = ALIGN(4); }}
   . = {status:#x}; .status : {{ *(.status .status.*) . = ALIGN(4); }}
+  . = {SOME:#x}; .some : {{ *(.some) . = ALIGN(4); }}
   . = {extra:#x}; .far : {{ *(.far .far.data) . = ALIGN(4); }}
+  . = {at:#x}; .other : {{ *(.other) *(.other.data) . = ALIGN(4); }}
   . = {start:#x}; .resident : {{ *(.resident .resident.data) . = ALIGN(4); }}
   /DISCARD/ : {{ *(.ARM.*) *(.comment) *(.note*) *(.eh_frame*) }}
 }}
 """, encoding="utf-8")
     run("ld.lld", "-T", folder / "two.ld", folder / "two.o", "-o", folder / "two.elf")
     parts = []
-    for name in ("resident", "other", "old", "screen", "status", "far"):
+    for name in ("resident", "other", "some", "screen", "status", "far"):
         run("objcopy", "-O", "binary", f"--only-section=.{name}", folder / "two.elf", folder / f"{name}.bin")
         parts.append((folder / f"{name}.bin").read_bytes())
     return *parts, dict(zip(api, struct.unpack_from(f"<{len(api)}I", parts[3])))
@@ -119,8 +119,8 @@ def apply(source, zig, work, mod, rebalanced, other, start, at):
     # The movement of someone's attack is loaded each time. With two weapons, the one for two cuts is ours.
     movement, size, spot, sign = left_hand.archive(rom, mod.ndspy)
     trails, trail_spot, trail_sign = left_hand.trails(rom)
-    code, small, old, more, last, far, to = _build(
-        zig, work, mod.NATIVE / "two_weapons153.c", names, start, at,
+    code, small, some, more, last, far, to = _build(
+        zig, work, mod.NATIVE / "two_weapons156.c", names, start, at,
         ovs[SCREEN].ramAddress + len(screen), ovs[STATUS].ramAddress + len(status), MOVEMENT + len(movement))
     movement += far
     to = {name: address & ~1 for name, address in to.items()}
@@ -173,8 +173,8 @@ def apply(source, zig, work, mod, rebalanced, other, start, at):
         "compare": f"push {{r0-r3,r12,lr}}; lsr r0,r0,#0x1c; blx {to['compared']}; str r0,[sp]; pop {{r0-r3,r12,pc}}",
         "strength": f"push {{r3,lr}}; mov r1,r8; mov r2,r4; blx {to['strength']}; pop {{r3,pc}}",
     }.items():
-        steps[name] = OLD + len(old)
-        old += asm(text, steps[name])
+        steps[name] = SOME + len(some)
+        some += asm(text, steps[name])
     # The person on the Equip and Attributes screens: the largest swords need a weapon's memory in the shield's
     # place too. Those two have room for it, the screen for a new character does not (Attributes returns to 0x021FC600).
     hook = struct.unpack("<I", asm(f"b {own['grid']}", 0x021555C0))[0]
@@ -206,13 +206,11 @@ def apply(source, zig, work, mod, rebalanced, other, start, at):
     }.items():
         steps[name] = MOVEMENT + len(movement)
         movement += asm(text, steps[name])
-    room = [start + len(code) - CODE_END, at + len(small) - STEPS_END, OLD + len(old) - OLD_END,
+    room = [start + len(code) - CODE_END, at + len(small) - STEPS_END, SOME + len(some) - SOME_END,
             MOVEMENT + len(movement) - HEAP_END]
     assert max(room) <= 0, room
     arm9[start - resident:start - resident + len(code)] = code
     arm9[at - resident:at - resident + len(small)] = small
-    assert arm9[OLD - resident:OLD - resident + 8] == asm("push {r4-r7,r11,lr}; ldr r7,[pc,#0x58]", OLD)
-    arm9[OLD - resident:OLD - resident + len(old)] = old
 
     where = {"main": (arm9, main), "resident": (arm9, resident), "fight": (fight, ovs[0].ramAddress),
              "screen": (screen, ovs[SCREEN].ramAddress), "status": (status, ovs[STATUS].ramAddress),
@@ -252,7 +250,7 @@ def apply(source, zig, work, mod, rebalanced, other, start, at):
     patch("resident", 0x027C8264, f"blx {other['damage']}", f"bl {steps['second']}")
     patch("field", 0x021B3B88, "bl 0x02032698", f"bl {steps['model']}")
     patch("person", 0x021E4F88, "ldr r10,[r8,r9,lsl #2]", f"bl {steps['room']}")
-    patch("extra", 0x023DFDFC, struct.pack("<I", HEAP_END - 0x02401000), struct.pack("<I", MODELS - 0x02401000))
+    patch("extra", 0x023DFDFC, struct.pack("<I", HEAP_END - 0x02401000), struct.pack("<I", SOME - 0x02401000))
     # How someone stands in battle, from a table with a line of 28 bytes for each kind of weapon. A shield in the
     # weapon's place would be the line after the last one, so it gets the first, the same as no weapon.
     patch("field", 0x02191848, "ldr r2,[r4,#0x29c]; mov r1,#0x1c; lsl r2,r2,#0x17; lsr r2,r2,#0x1b; mla r7,r2,r1,r0",
@@ -281,6 +279,7 @@ def apply(source, zig, work, mod, rebalanced, other, start, at):
         rom.files[ovs[number].fileID] = ovs[number].save(compress=ovs[number].compressed)
     rom.arm9OverlayTable = mod.ndspy.code.saveOverlayTable(ovs)
     expand(arm9, MOVEMENT, movement, 0)
+    expand(arm9, SOME, some, 0)
     rom.arm9 = bytes(arm9)
     rom.saveToFile(str(source))
     return room, len(more), to
