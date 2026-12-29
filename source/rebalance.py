@@ -1,4 +1,4 @@
-"""Build 156: the Rebalanced difficulty, see native/rebalance156.c for what it does. This puts that code
+"""Build 157: the Rebalanced difficulty, see native/rebalance156.c for what it does. This puts that code
 in memory that two_weapons.py keeps free, and connects it to the game."""
 import os
 import struct
@@ -10,7 +10,7 @@ from modifiers import LOADER, SCALING, _section
 CODE, END = 0x02705020, 0x02706000          # Behind the second weapons' models
 ENEMY_RULE = 0x021F66CC                        # If an enemy may use a move now, and on whom
 OLD, CODE_END = 0x027B9D18, 0x027BA3EC      # An old text function that a later build replaced, for two_weapons.py
-STEPS, STEPS_END = 0x027B1AF4, 0x027B1EE4   # In the place of an old damage function, which Build 141 replaced
+STEPS, STEPS_END = 0x027B1AF4, 0x027B1EE4   # Where Build 156's new_game.py had a part of its code
 RATES = 0x023D2028                          # How much stronger enemies get, from Build 85
 LEVELS, GROWTH = 0x023D1000, 0x023D3000     # Two more parts of the ARM9 file with their own address
 SHARE = 0x027B16B0                          # Water's healing for a second ally, with the amounts on the stack
@@ -110,7 +110,7 @@ def apply(source, zig, work, mod, rebalanced):
         small += asm(text, steps[name])
     assert len(small) <= STEPS_END - STEPS, len(small)
     at = STEPS - parts["resident"][1]
-    assert arm9[at:at + 4] == asm("push {r4-r11,lr}", STEPS)
+    assert not any(arm9[at:STEPS_END - parts["resident"][1]])      # new_game.py empties it
     arm9[at:at + len(small)] = small
 
     table = struct.pack("<I", RATES)

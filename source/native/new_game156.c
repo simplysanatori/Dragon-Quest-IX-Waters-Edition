@@ -7,7 +7,7 @@
  * Message Speed page they appear as fast as the game's messages do at that speed, and from then on too.
  *
  * The character shows the first two choices with a copper sword, what a new game starts with: a slice as fast as
- * in a battle at that speed, then a run. For Rebal.+ it's one cut with each hand. hero_moves.py makes the movements. */
+ * in a battle at that speed, then a run. hero_moves.py makes the movements. */
 typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
@@ -23,33 +23,28 @@ typedef unsigned int u32;
 enum {PAGES=4,MAP=0x600,ROW=72};
 enum {MAIN=0x06000000,SUB=0x06200000,SCREEN=0x04000000,SCREEN2=0x04001000};
 /* The maps of all pages and the rows of the list */
-enum {STORE=SUB+0x18c00,STORED_LETTERS=STORE+17*MAP};
+enum {STORE=SUB+0x18c00,STORED_LETTERS=STORE+16*MAP};
 /* The layer of the descriptions, see new_game.py: its map, where they are and their colour, and its tiles */
-enum {TALK=2,LAYER=SUB+0xd000,ABOUT=LAYER+0x7a0,COLOUR=ABOUT+68,TILES=SUB+0x15400,WIDE=28,HIGH=11};
-enum {TOP=84,LINE=14,LEFT=16,RIGHT=LEFT+8*WIDE,ALL=8*8*WIDE,WAIT=150,SLOW=8,ABOUT_ON=0x200};
+enum {TALK=2,LAYER=SUB+0xd000,ABOUT=LAYER+0x7a0,COLOUR=ABOUT+64,TILES=SUB+0x15400,WIDE=28,HIGH=11};
+enum {TOP=84,LINE=14,LEFT=16,RIGHT=LEFT+8*WIDE,ALL=6*8*WIDE,WAIT=150,SLOW=8,ABOUT_ON=0x200};
 enum {STATE=0xc58,STEP=0xc59,OWN_STEP=0x10,WINGS=10};    /* Of the creator */
 /* The creator has two figures. It loads changes into the one that doesn't show, and then they change places. */
 enum {FIGURE=0x7f8,NEXT=0x7fc,PERSON=0xd88,FLAGS=0xd9c,ANGLE=0x804,LOADING=4,TURN=8};
 /* Of a figure: its parts, the memory for each part's model, and of the first part the movement and its picture */
-enum {PART=0xac,ID=2,MODEL=8,ROOMS=0x6b8,ROOM=0x14,HEADGEAR=7,WEAPON=8,SHIELD=9,MOVE=0x14,PICTURE=0x1c,OPTIONS=0x6c,STILL=0x20};
+enum {PART=0xac,ID=2,ROOMS=0x6b8,ROOM=0x14,HEADGEAR=7,WEAPON=8,MOVE=0x14,PICTURE=0x1c,OPTIONS=0x6c,STILL=0x20};
 enum {LOOK=0x488,LOOK_WEAPON=LOOK+14,LOOK_SEX=LOOK+0x14,COPPER_SWORD=20004,NOTHING=0xffff};
-enum {FRONT=0x1eb,ASIDE=0xc00,PLUS=2};
+enum {FRONT=0x1eb,ASIDE=0xc00};
 
-static const u8 choices[PAGES]={5,5,3,4},first[PAGES]={0,5,10,13};
+static const u8 choices[PAGES]={5,5,3,3},first[PAGES]={0,5,10,13};
 static struct {u32 screen,screen2;u16 back,letters,shown,time;u8 page,flip,at[PAGES],ready;u32 beat;u8 *creator;} now;
-/* In hero_moves.py's files: the first picture of the slice, the run, the standing and the two cuts, how long they are
- * before they start again, how far they move, and how much of a picture each step is at half speed. The game's own
- * speeds. The two cuts are in a file of their own, behind the standing. They stop where both swords still show. */
-static const struct {u8 first,pictures,moves;u16 speed;} moves[]={{8,18+12,18,497},{27,12,12,795},{1,6,6,159},{8,22+12,22,497}};
-static const char files[4][27] __attribute__((section(".more.data")))={"water/new_game/male.gp2","water/new_game/female.gp2",
-    "water/new_game/male2.gp2","water/new_game/female2.gp2"};
+/* In hero_moves.py's file: the first picture of the slice, the run and the standing, how long they are before they
+ * start again, how far they move, and how much of a picture each step is at half speed. The game's own speeds. */
+static const struct {u8 first,pictures,moves;u16 speed;} moves[]={{8,18+12,18,497},{27,12,12,795},{1,6,6,159}};
 
 static void copy(u32 from,u32 to,u32 size){
     for(u32 i=0;i<size;i+=4)W(to,i)=W(from,i);
 }
 static u32 about(void){return W(ABOUT+4*(first[now.page]+now.at[now.page]),0);}
-/* Which of the movements the character does now */
-static u32 which(void){return now.page<TALK?now.page:now.page==PAGES-1&&now.at[PAGES-1]==PLUS?3:TALK;}
 static void move(void){
     int more=((about()&7)-3)*LINE,up=((int)now.time-WAIT)/SLOW;
     if(more<=0||up<0)up=0;
@@ -81,47 +76,42 @@ static void show(void){
     now.shown=page<TALK?ALL:0;
     W(SCREEN2,0)&=~ABOUT_ON;    /* Until the new text is there */
     now.time=now.beat=0;
-    W(now.creator,ANGLE)=which()==TALK?FRONT:ASIDE;
+    W(now.creator,ANGLE)=page<TALK?ASIDE:FRONT;
     W(now.creator,FLAGS)|=TURN;
     draw();
     move();
 }
-/* The other figure gets two copper swords, only until these pages close. */
+/* The other figure gets a copper sword, only until these pages close. */
 MORE static void arm(u8 *creator){
     u8 *person=(u8*)W(creator,PERSON);
-    u32 look=W(person,LOOK_WEAPON&~3),look2=W(person,(LOOK_WEAPON&~3)+4);
-    H(person,LOOK_WEAPON)=H(person,LOOK_WEAPON+2)=COPPER_SWORD;
+    u32 weapon=H(person,LOOK_WEAPON);
+    H(person,LOOK_WEAPON)=COPPER_SWORD;
     FN(0x021e5974,u32,u8*,int,u32,u32)(W(creator,NEXT),person,(short)H(person,0x568),0,0);
-    W(person,LOOK_WEAPON&~3)=look,W(person,(LOOK_WEAPON&~3)+4)=look2;
+    H(person,LOOK_WEAPON)=weapon;
     W(creator,FLAGS)|=LOADING;
 }
-/* When it's there, it gets the movements it needs now. They fit where the model of headgear would be, and nobody has any yet. */
+/* When it's there, it gets the movements. They fit where the model of headgear would be, and nobody has any yet. */
 MORE static void act(u8 *creator){
     u8 *figure=(u8*)W(creator,FIGURE),*room=figure+ROOMS+HEADGEAR*ROOM;
-    u32 n=which(),both=n==3;
     if(W(creator,FLAGS)&LOADING)return;
-    H(figure,SHIELD*PART+ID)=both?COPPER_SWORD:NOTHING;
-    if(now.ready!=both+1){
+    if(!now.ready){
         u32 size,own=W(figure,MOVE),data=FN(0x0207569c,const char*,const char*,u32*)
-            (files[2*both+(B(W(creator,PERSON),LOOK_SEX)&1)],"hero.pac",&size);
+            (B(W(creator,PERSON),LOOK_SEX)&1?"water/new_game/female.gp2":"water/new_game/male.gp2","hero.pac",&size);
         if(!data||!own)return;
-        /* The ones before could be there, and all clothes follow the body's. */
-        for(u32 i=0;i<HEADGEAR;i++)if(W(figure,i*PART+MODEL))FN(0x0207ec38,u32)(W(figure,i*PART+MODEL));
         FN(0x02032698,u8*)(room);
         FN(0x020361b4,u8*,u32,u8*,u32,u32)(figure,0,room,data,size);
         FN(0x02036e44,u8*,u32,u32)(figure,own,0);
         W(figure,OPTIONS)|=STILL;
-        now.ready=both+1;
+        now.ready=1;
     }
-    u32 end=moves[n].pictures<<12,last=moves[n].moves<<12;
-    now.beat+=moves[n].speed*(n==TALK?2:now.at[both?0:n]+2);    /* The two cuts at the battle speed from before */
+    u32 n=now.page<TALK?now.page:TALK,end=moves[n].pictures<<12,last=moves[n].moves<<12;
+    now.beat+=moves[n].speed*(n<TALK?now.at[n]+2:2);
     if(now.beat>=end)now.beat-=end;
     W(figure,PICTURE)=(moves[n].first<<12)+(now.beat<last?now.beat:last);
 }
 MORE static void disarm(u8 *creator){
-    for(u32 i=0;i<8;i+=4)H(W(creator,FIGURE+i),WEAPON*PART+ID)=H(W(creator,FIGURE+i),SHIELD*PART+ID)=NOTHING;
+    for(u32 i=0;i<8;i+=4)H(W(creator,FIGURE+i),WEAPON*PART+ID)=NOTHING;
     W(W(creator,FIGURE),OPTIONS)&=~STILL;
-    W(W(creator,FIGURE),PICTURE)=moves[TALK].first<<12;     /* Not the rest of the two cuts */
     W(creator,ANGLE)=FRONT;
     W(creator,FLAGS)|=TURN;
 }
@@ -134,7 +124,7 @@ USED void start(u8 *creator){
         size=W(data,4);
         copy(data+8,to,size);
     }
-    for(u32 i=0;i<PAGES;i++)now.at[i]=i==PAGES-1?2:0;    /* Rebal.+, and the usual speeds */
+    for(u32 i=0;i<PAGES;i++)now.at[i]=0;    /* What a new game has without the questions */
     now.page=now.ready=0;
     now.creator=creator;
     arm(creator);
@@ -153,9 +143,6 @@ USED void start(u8 *creator){
 static void finish(u8 *creator){
     extern u8 choice[];
     for(u32 i=0;i<PAGES;i++)choice[i]=now.at[i];
-    u32 difficulty=now.at[PAGES-1];
-    choice[PAGES-1]=difficulty==3?0:difficulty+4;    /* The way modifiers147.c keeps it */
-    FN(W(0x2700000,8),void)();
     /* The page stays on the lower screen, so the first three lines move to its own map. */
     now.time=0,now.shown=ALL;
     draw();
@@ -187,7 +174,7 @@ USED void step(u8 *creator){
         int x,y;
         FN(0x02012a94,u32,int*,int*)(0x02114e54,&x,&y);
         if(y>=54&&y<82){
-            int wide=choices[page]==5?42:choices[page]==4?54:70;
+            int wide=choices[page]==5?42:70;
             for(u32 n=0;n<choices[page];n++)if(x>=23+wide*(int)n&&x<23+wide*(int)(n+1))value=n;
         }else if(y>=166&&y<188)to+=x>=140&&x<198?1:x>=198&&x<240&&page?-1:0;
         else if(y>=6&&y<26&&x>=184&&(u32)(x-184)>>4<page)to=(x-184)>>4;

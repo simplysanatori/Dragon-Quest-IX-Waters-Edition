@@ -1,4 +1,4 @@
-/* Build 156: what the Rebalanced+ difficulty does on top of its tables. Everything here asks the Modifiers menu for
+/* Build 157: what the Rebalanced+ difficulty does on top of its tables. Everything here asks the Modifiers menu for
  * the choice when it's needed, so switching works right away and the others stay as they were.
  *
  * Bosses with four to six members have more HP and a bit more Defence, but the Attack and spells of the original.

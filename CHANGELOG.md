@@ -1,8 +1,15 @@
-# Water’s Edition · v0.11.23
+# Water’s Edition · v0.11.24
 
-[English](#english) · [Français](#français) · **Build 155** · Builds 70–155
+[English](#english) · [Français](#français) · **Build 156** · Builds 70–156
 
 ## English
+
+### v0.11.24 · Build 156 · New Game Settings, Item Sparkles & Patty’s Fix (PR #40, #41, #43 & #44)
+
+- **New Game Speeds & Difficulty Questions ([PR #41](https://github.com/Water130/Dragon-Quest-IX-Waters-Edition/pull/41), `source/new_game.py`, `source/hero_moves.py`, `source/native/new_game156.c`)** — Right after confirming your character’s name in a new game, four touch- and D-pad-friendly pages let you choose **Battle Speed**, **Walking Speed**, **Message Speed**, and **Difficulty** (starting on normal so pressing A matches defaults, with live animated copper-sword swing, running, and message-speed previews; recruiting at Patty’s stays unchanged; code reuses dead Build 79 / pre-141 slots at `0x027B04E4` and `0x027B1AF4` with zero extra RAM).
+- **Item Sparkles Switch, Wall Occlusion & Wardrobe Alignment ([PR #44](https://github.com/Water130/Dragon-Quest-IX-Waters-Edition/pull/44), `source/item_sparkles.py`, `source/native/modifiers156.c`)** — Added a 5th row (**Item Sparkles**, on by default, saved at `0x74C8`) to the Modifiers **Markers** page across all 5 languages, while updating the sparkle renderer in-place (`0x02788800–0x02788A00`) so sparkles respect room depth (hidden behind walls and the `X Menu` button) and align cleanly onto side/floor wardrobes.
+- **Keep Second Vocations at Patty’s ([PR #40](https://github.com/Water130/Dragon-Quest-IX-Waters-Edition/pull/40), `source/patty.py`)** — Widened the 16-bit copy at `0x02086900` to 32 bits in-place so dropping off and calling back party members (including characters 5 and 6) preserves their second vocation.
+- **Level-Up Skill Point Title Bar Fix ([PR #43](https://github.com/Water130/Dragon-Quest-IX-Waters-Edition/pull/43), `source/skill_title.py`)** — Updated `PAINT149` to check the active DS graphics engine (`0x04000304`), filling the two squares behind `L`/`R` with the solid window colour after a battle level-up while keeping the field `Misc.` menu see-through. Credit to [@simplysanatori](https://github.com/simplysanatori) for all four PRs! Verified on DeSmuME and melonDS 1.1 (8 MiB, JIT off). [Setup guide](INSTALL.md#english)
 
 ### v0.11.23 · Build 155 · Quest Speech Bubbles, Markers Switches & Full 6-Member AI (PR #36, #38 & #39)
 
@@ -170,14 +177,15 @@ Update even if you already play in English or French. Build 152 fixes a black sc
 
 | Build | Changes |
 | --- | --- |
-| 156 | A new game asks how fast battles, walking and messages should be, and which difficulty you want, right after the character’s name. The character shows each speed. You can change all of it later in Modifiers. |
-| 156 | Difficulty in Modifiers has four choices: Original, Rebal., Rebal.+ and Water. Water is what was called Auto, and older saves stay on it. Hard isn’t a choice any more. You can switch any time without losing anything. [What each one does](#four-difficulties) |
-| 156 | Rebal. is the DQ9 Balance Update Patch (2.2) by Einlanzer0, with a few of its errors corrected, like Paladins learning Buff at level 50. It’s for up to four members with one vocation each. |
-| 156 | Rebal.+ is that patch balanced for six members and dual vocations. Bosses have more HP, get extra turns and choose their moves better, allies on tactics do too, and each vocation has its own passive. |
-| 156 | Dual wielding in Rebal.+: a second weapon goes in the shield’s place and hits too, for about half the damage. Thieves learn Dually Deadly at 100 points in Acquisitiveness, which makes that full damage. A save with a second weapon equipped doesn’t load in older versions, so take it off before going back. |
-| 156 | Two shields in Rebal.+: a Paladin can hold a second one instead of a weapon. Blockenspiel uses Defence instead of Attack there. |
-| 156 | On the Equip and Attributes screens, the first icon shows the kind of weapon someone holds, like a knife, a fan or a bow, instead of always a sword. The shield icon does the same while a second weapon is there. The 11 icons are all new. |
-| 156 | Someone who goes to Patty’s keeps their second vocation. When the difficulty changes, everything someone can’t use any more goes in the bag. |
+| 157 | Difficulty in Modifiers has four choices: Original, Rebal., Rebal.+ and Water. Water is what was called Auto, and older saves stay on it. Hard isn’t a choice any more. You can switch any time without losing anything. [What each one does](#four-difficulties) |
+| 157 | Rebal. is the DQ9 Balance Update Patch (2.2) by Einlanzer0, with a few of its errors corrected, like Paladins learning Buff at level 50. It’s for up to four members with one vocation each. |
+| 157 | Rebal.+ is that patch balanced for six members and dual vocations. Bosses have more HP, get extra turns and choose their moves better, allies on tactics do too, and each vocation has its own passive. |
+| 157 | Dual wielding in Rebal.+: a second weapon goes in the shield’s place and hits too, for about half the damage. Thieves learn Dually Deadly at 100 points in Acquisitiveness, which makes that full damage. A save with a second weapon equipped doesn’t load in older versions, so take it off before going back. |
+| 157 | Two shields in Rebal.+: a Paladin can hold a second one instead of a weapon. Blockenspiel uses Defence instead of Attack there. |
+| 157 | On the Equip and Attributes screens, the first icon shows the kind of weapon someone holds, like a knife, a fan or a bow, instead of always a sword. The shield icon does the same while a second weapon is there. The 11 icons are all new. |
+| 157 | When the difficulty changes, everything someone can’t use any more goes in the bag. |
+| 157 | The settings of a new game have the new Difficulty choices, and the character shows two swords for Rebal.+. |
+| 156 | New Game speed & difficulty pages with live previews (PR #41), Item Sparkles toggle + wall occlusion & wardrobe alignment (PR #44), second vocations kept at Patty’s (PR #40), and level-up L/R skill title bar fill (PR #43). |
 | 155 | Quest speech bubbles on NPCs & maps + Modifiers Markers page (PR #36), enemies choosing across all 6 heroes (PR #38), and allies on Tactics caring for characters 5 & 6 (PR #39). |
 | 154 | North American (`YDQE`) ROM support in patches and setup assistant (PR #35) and centred battle ailment icons hiding level until cured (PR #25). |
 | 153 | Full party wipe church revival and battle defeat checks fixed for members 5 and 6 across all five languages (Issue #37). |
@@ -334,6 +342,13 @@ The extra turns are a chance, so these are averages. The first number is for a p
 </details>
 
 ## Français
+
+### v0.11.24 · Version 156 · Réglages nouvelle partie, Scintillement et correctif chez Tulipe (PR #40, #41, #43 & #44)
+
+- **Réglages de vitesses et difficulté en nouvelle partie ([PR #41](https://github.com/Water130/Dragon-Quest-IX-Waters-Edition/pull/41), `source/new_game.py`, `source/hero_moves.py`, `source/native/new_game156.c`)** — Juste après le nom du personnage en nouvelle partie, quatre écrans (tactile et croix) permettent de choisir **Vitesse des combats**, **Vitesse de marche**, **Vitesse des messages** et **Difficulté** (tout sur normal par défaut, avec aperçus animés d’attaque à l’épée, de course et de vitesse du texte ; le recrutement chez Tulipe reste inchangé ; le code réutilise d’anciennes zones mortes en `0x027B04E4` et `0x027B1AF4` sans RAM supplémentaire).
+- **Ligne Scintillement, profondeur derrière les murs et alignement des armoires ([PR #44](https://github.com/Water130/Dragon-Quest-IX-Waters-Edition/pull/44), `source/item_sparkles.py`, `source/native/modifiers156.c`)** — Ajout d’une 5ᵉ ligne (**Scintillement**, activée par défaut, enregistrée à `0x74C8`) sur la page **Marqueurs** des Modificateurs dans les 5 langues, avec mise à jour sur place (`0x02788800–0x02788A00`) pour masquer le scintillement derrière les murs et le bouton `X Menu` et le centrer correctement sur les armoires.
+- **Secondes vocations conservées chez Tulipe ([PR #40](https://github.com/Water130/Dragon-Quest-IX-Waters-Edition/pull/40), `source/patty.py`)** — Passage en 32 bits sur place de la copie en `0x02086900` pour que les personnages (y compris 5 et 6) gardent leur seconde vocation lorsqu’on les dépose et rappelle chez Tulipe.
+- **Fond de barre de titre L/R après montée de niveau ([PR #43](https://github.com/Water130/Dragon-Quest-IX-Waters-Edition/pull/43), `source/skill_title.py`)** — Mise à jour de `PAINT149` pour vérifier le moteur graphique actif (`0x04000304`), remplissant les deux carrés derrière `L`/`R` après un combat tout en gardant la transparence du menu `Divers`. Merci à [@simplysanatori](https://github.com/simplysanatori) pour ces quatre PR ! Vérifié sur DeSmuME et melonDS 1.1 (8 Mio, JIT désactivé). [Guide d’installation](INSTALL.md#français)
 
 ### v0.11.23 · Version 155 · Bulles de quêtes, page Marqueurs et IA complète à 6 membres (PR #36, #38 & #39)
 
@@ -501,14 +516,15 @@ Mets le jeu à jour même si tu joues déjà en français ou en anglais. La v152
 
 | Version | Changements |
 | --- | --- |
-| 156 | Une nouvelle partie demande la vitesse des combats, de la marche et des messages, ainsi que la difficulté, juste après le nom du personnage. Le personnage montre chaque vitesse. Tout se change ensuite dans Modificateurs. |
-| 156 | La difficulté des Modificateurs a quatre choix : Origine, Équil., Équil.+ et Water. Water est l’ancien Auto, et les anciennes sauvegardes y restent. Difficile n’est plus un choix. On peut changer à tout moment sans rien perdre. [Ce que fait chacun](#quatre-difficultés) |
-| 156 | Équil. est le DQ9 Balance Update Patch (2.2) d’Einlanzer0, sans quelques erreurs, comme Protection au niveau 50 pour les paladins. Il est fait pour quatre héros au plus avec une seule vocation. |
-| 156 | Équil.+ est ce patch équilibré pour six héros et deux vocations. Les boss ont plus de PV, jouent plus souvent et choisissent mieux leurs techniques, les alliés qui suivent une tactique aussi, et chaque vocation a son propre talent passif. |
-| 156 | Deux armes dans Équil.+ : la deuxième prend la place du bouclier et frappe aussi, pour environ la moitié des dégâts. Les voleurs apprennent Ambidextrie avec 100 points dans leur propre aptitude, et la deuxième fait alors tous ses dégâts. Une sauvegarde avec une deuxième arme équipée ne se charge pas dans les anciennes versions. Retire-la avant d’y revenir. |
-| 156 | Deux boucliers dans Équil.+ : un paladin peut en tenir un deuxième à la place de l’arme. Contre-offensive y utilise la défense au lieu de l’attaque. |
-| 156 | Dans les écrans Équiper et Caractéristiques, la première icône montre le type d’arme tenue, comme un poignard, un éventail ou un arc, au lieu de toujours une épée. L’icône du bouclier fait de même tant qu’une deuxième arme est à cette place. Les 11 icônes sont toutes nouvelles. |
-| 156 | Un héros laissé chez Tulipe garde sa vocation secondaire. Quand la difficulté change, tout ce qu’un héros ne peut plus porter va dans le sac. |
+| 157 | La difficulté des Modificateurs a quatre choix : Origine, Équil., Équil.+ et Water. Water est l’ancien Auto, et les anciennes sauvegardes y restent. Difficile n’est plus un choix. On peut changer à tout moment sans rien perdre. [Ce que fait chacun](#quatre-difficultés) |
+| 157 | Équil. est le DQ9 Balance Update Patch (2.2) d’Einlanzer0, sans quelques erreurs, comme Protection au niveau 50 pour les paladins. Il est fait pour quatre héros au plus avec une seule vocation. |
+| 157 | Équil.+ est ce patch équilibré pour six héros et deux vocations. Les boss ont plus de PV, jouent plus souvent et choisissent mieux leurs techniques, les alliés qui suivent une tactique aussi, et chaque vocation a son propre talent passif. |
+| 157 | Deux armes dans Équil.+ : la deuxième prend la place du bouclier et frappe aussi, pour environ la moitié des dégâts. Les voleurs apprennent Ambidextrie avec 100 points dans leur propre aptitude, et la deuxième fait alors tous ses dégâts. Une sauvegarde avec une deuxième arme équipée ne se charge pas dans les anciennes versions. Retire-la avant d’y revenir. |
+| 157 | Deux boucliers dans Équil.+ : un paladin peut en tenir un deuxième à la place de l’arme. Contre-offensive y utilise la défense au lieu de l’attaque. |
+| 157 | Dans les écrans Équiper et Caractéristiques, la première icône montre le type d’arme tenue, comme un poignard, un éventail ou un arc, au lieu de toujours une épée. L’icône du bouclier fait de même tant qu’une deuxième arme est à cette place. Les 11 icônes sont toutes nouvelles. |
+| 157 | Quand la difficulté change, tout ce qu’un héros ne peut plus porter va dans le sac. |
+| 157 | Les réglages d’une nouvelle partie ont les nouveaux choix de difficulté, et le personnage montre deux épées pour Équil.+. |
+| 156 | Écrans de réglages en nouvelle partie avec aperçus animés (PR #41), option Scintillement + profondeur murs et armoires (PR #44), secondes vocations gardées chez Tulipe (PR #40) et barre L/R remplie après niveau (PR #43). |
 | 155 | Bulles de quêtes PNJ/cartes + page Marqueurs dans Modificateurs (PR #36), cibles ennemies sur les 6 héros (PR #38) et Tactiques alliées pour les personnages 5 et 6 (PR #39). |
 | 154 | Compatibilité nord-américaine (`YDQE`) dans les patchs et l’assistant (PR #35) et icônes d’altérations centrées en combat (PR #25). |
 | 153 | Résurrection automatique à l’église après défaite complète et vérifications de défaite corrigées pour les membres 5 et 6 dans les cinq langues (Issue #37). |

@@ -2,8 +2,8 @@
 
 The character creator's figure can only stand. The slice and the run are the ones with a sword from battles and from
 walking around, taken from the player's own copy of the game. That character has fewer joints, but they have the same names
-and directions, so their turns fit. The movements go into one file, one after the other: standing, slice, run. The two cuts
-with two swords, from left_hand.py, have their own one: standing, cuts."""
+and directions, so their turns fit. The movements go into one file, one after the other: standing, slice, run. In Build 157
+the two cuts with two swords, from left_hand.py, have their own one: standing, cuts."""
 import struct
 
 import left_hand
@@ -146,7 +146,7 @@ def _over(figure):
     return max(0, at[0] * RIGHT[0] + at[2] * RIGHT[1] - CLOSE)
 
 
-def join(standing, *others):
+def join(standing, *others, build=156):
     """The figure's own movement with others behind it, each with whether it stays on the ground"""
     figure = [(list(places), list(turns)) for places, turns in read(standing)]
     first = [(places[0], STRAIGHT) for places, _ in figure]
@@ -158,20 +158,22 @@ def join(standing, *others):
             x, y, z = (TALLER * value for value in party[HIP][0][frame])
             picture[HIP] = [x, y, z], picture[HIP][1]
             if grounded:
-                picture[HIP] = [x * STEP, -_lowest(picture), z * STEP], picture[HIP][1]
-                (x, y, z), over = picture[HIP][0], _over(picture)
-                picture[HIP] = [x - over * RIGHT[0], y, z - over * RIGHT[1]], picture[HIP][1]
+                picture[HIP] = [x if build == 156 else x * STEP, -_lowest(picture), z * STEP], picture[HIP][1]
+                if build > 156:
+                    (x, y, z), over = picture[HIP][0], _over(picture)
+                    picture[HIP] = [x - over * RIGHT[0], y, z - over * RIGHT[1]], picture[HIP][1]
             for (places, turns), (place, turn) in zip(figure, picture):
                 places.append(place)
                 turns.append(turn)
     return write(standing, figure)
 
 
-def files(load, archive, ndspy):
-    """The movements for a female and a male character, then the ones with two swords"""
+def files(load, archive, ndspy, build=156):
+    """The movements for a female and a male character, then in Build 157 the ones with two swords"""
     figure, party = (dict(archive(load(name))[1]) for name in (FIGURE, PARTY))
     take = lambda name, movement: ndspy.narc.NARC(party[name]).getFileByName(movement + ".nsbca")
-    cuts = left_hand.movement(ndspy.narc.NARC(load(left_hand.FILE)).getFileByName(left_hand.MOVEMENT))
-    return [join(figure[f"md0201{kind}.nsbca"], *others(kind)) for others in (
-        lambda kind: ((take(f"{kind}p0201n.chr", "attack0a"), True), (take(f"{kind}p0201f.chr", "run"), False)),
-        lambda kind: ((cuts, True),)) for kind in "wm"]
+    sets = [lambda kind: ((take(f"{kind}p0201n.chr", "attack0a"), True), (take(f"{kind}p0201f.chr", "run"), False))]
+    if build > 156:
+        cuts = left_hand.movement(ndspy.narc.NARC(load(left_hand.FILE)).getFileByName(left_hand.MOVEMENT))
+        sets.append(lambda kind: ((cuts, True),))
+    return [join(figure[f"md0201{kind}.nsbca"], *others(kind), build=build) for others in sets for kind in "wm"]

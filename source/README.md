@@ -2,9 +2,11 @@
 
 [Français](FRANCAIS.md) · [Code index](history/README.md) · [Player setup](../INSTALL.md#english)
 
-This folder contains the mod’s own code. **To reproduce Build 156, start with the public Build 126 patch (v0.11.0) and your clean European game.** The current installer ships Build 155 as v0.11.23. The script checks that build on the way to 156.
+This folder contains the mod’s own code. **To reproduce Build 157, start with the public Build 126 patch (v0.11.0) and your clean European game.** The current installer ships Build 156 as v0.11.24. The script checks that build on the way to 157.
 
-Build 156 adds the four difficulties: their tables come from [difficulties.py](difficulties.py) and [balance_patch.py](balance_patch.py), and [difficulty156.c](native/difficulty156.c) switches between them. [rebalance.py](rebalance.py) and [rebalance156.c](native/rebalance156.c) have the bosses, passives and AI of Rebal.+, and [two_weapons.py](two_weapons.py), [two_weapons156.c](native/two_weapons156.c) and [left_hand.py](left_hand.py) two weapons or shields. [new_game.py](new_game.py), [new_game156.c](native/new_game156.c) and [hero_moves.py](hero_moves.py) ask for the speeds and the difficulty in a new game. The movements and the numbers of the original game are made from the player’s own copy when the mod is built.
+Build 157 adds the four difficulties: their tables come from [difficulties.py](difficulties.py) and [balance_patch.py](balance_patch.py), and [difficulty156.c](native/difficulty156.c) switches between them. [rebalance.py](rebalance.py) and [rebalance156.c](native/rebalance156.c) have the bosses, passives and AI of Rebal.+, and [two_weapons.py](two_weapons.py), [two_weapons156.c](native/two_weapons156.c) and [left_hand.py](left_hand.py) two weapons or shields. [new_game.py](new_game.py), [new_game157.c](native/new_game157.c) and [hero_moves.py](hero_moves.py) ask for the speeds and the difficulty in a new game. The movements and the numbers of the original game are made from the player’s own copy when the mod is built.
+
+Build 156 integrates [patty.py](patty.py) (PR #40: keep second vocations at Patty’s), [new_game.py](new_game.py) / [hero_moves.py](hero_moves.py) / `native/new_game156.c` (PR #41: New Game speed & difficulty settings pages with live previews), [skill_title.py](skill_title.py) (PR #43: solid L/R title bar fill after level-ups), and [item_sparkles.py](item_sparkles.py) / `native/modifiers156.c` (PR #44: 5th Item Sparkles row on Markers page, wall occlusion & wardrobe alignment).
 
 Build 155 integrates [quest_bubbles.py](quest_bubbles.py) and [quest_markers.py](quest_markers.py) (PR #36: NPC & map quest speech bubbles plus 4th Markers page in Modifiers via `native/modifiers155.c`), [enemy_targets.py](enemy_targets.py) (PR #38: 78 enemy AI rules extended to all 6 party members), and [party_tactics.py](party_tactics.py) (PR #39: ally Tactics AI extended to characters 5 and 6).
 
@@ -37,8 +39,10 @@ py -3.12 -m venv ../../work/venv
 | SHA-256 | Expected value |
 | --- | --- |
 | Clean game | `f305494b1059b2bea0b253777f660018b4cc5e74c43ac422732de6bbe7a63b1f` |
-| Build 156 game (EN / FR) | `b0bcd791cce1a629fc4d44e5e568cc68832e95f2c1bbcbb1f660580486a965b0` |
-| Build 156 patch (EN / FR) | `1b4eeb49f6b46b41027c0132ea752c8522847fb8fbf372f689532e29c0f19f97` |
+| Build 157 game (EN / FR) | `3065c414469e6203202edfcc45506d23e26aa3c67b52627d152957c815db1165` |
+| Build 157 patch (EN / FR) | `b3b1c110cf5d6668530ff319ff57229678f8823a5be0a6586947aa0796f44021` |
+| Build 156 game (EN / FR) | `2180d97c0f3fdec5b9b483317625eea48167d1b6053c153bf38ae6bf1cf2b591` |
+| Published v0.11.24 patch (EN / FR) | `b86481cfd3b21104427e50bb919965c616094e8aab3b7002c2eb0fd28904729d` |
 
 The builder checks the clean input, the base patch, each standard build and the final patch round trip. A different xdelta encoder can produce a different patch file for the same game hash. Temporary images stay in the output directory or the directory given with `--work` and are removed after the build. No save or emulator is required.
 

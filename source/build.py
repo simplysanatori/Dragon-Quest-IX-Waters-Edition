@@ -23,17 +23,20 @@ import wipe153
 import ailment154
 import difficulties
 import enemy_targets
+import item_sparkles
 import journal151
 import modifiers
-import new_game
-import rebalance
-import two_weapons
 import name_bar
+import new_game
 import party_checks
 import party_tactics
+import patty
 import quest_bubbles
 import quest_markers
+import rebalance
+import skill_title
 import spell_icons
+import two_weapons
 import customize
 
 CLEAN = "f305494b1059b2bea0b253777f660018b4cc5e74c43ac422732de6bbe7a63b1f"
@@ -66,7 +69,8 @@ BUILD152 = {'en': 'cd0af08f0f9639f537a71de885a43040074e95201467dbf3ed22e3f196162
 BUILD153 = {'en': '512d71895b78565787fcf7ca712ab0f587222916f2811a3749773827e699566d', 'fr': '512d71895b78565787fcf7ca712ab0f587222916f2811a3749773827e699566d', 'de': '73d9309e0b084cec9489f271c693eabde70a043f21b9888c9d2a1c065a10fb39', 'it': '748c90b389fa876b34c6571ecf0bb2356cf66ace540fdd319e032e13798e30c1', 'es': 'e6b74e1415e81ee7bae800006046a8cfa1fb94f714ba021c535400fcd05ea93b'}
 BUILD154 = {'en': '97a93fa436aa34716abcd6c192f39dcef8ad90b11d23fcea3e90ab6ca8fbe9a9', 'fr': '97a93fa436aa34716abcd6c192f39dcef8ad90b11d23fcea3e90ab6ca8fbe9a9', 'de': '0cbc6e7e64a3fe67eadce84784fe52e71e1366a73edf0e878905b347cf281eb8', 'it': 'ac09fa8c405105aaf45d2e224e4ad80917de739d0f714ca262c103aefef67f81', 'es': 'ad6cff53be1d3f01fa5d9c08580dadf837632cc152a5ade01bc889078ded0ee3'}
 BUILD155 = {'en': '4be2954a0be8f66b142f93570bc155f73a05af33f885b6d099c32d99b9e663eb', 'fr': '4be2954a0be8f66b142f93570bc155f73a05af33f885b6d099c32d99b9e663eb', 'de': '833d4ec008fccb6555d1b616902543430c916481b2d5edd3808eaf2b2eb808b0', 'it': 'e5f53ba9d416bf0ed0ed1597747dff844da3e9c4b22891c36150d800d2f7c376', 'es': 'd112b864ee1e96390fad8b084018c7d44f66543f7e28db1eaba99bd18bc6e5ac'}
-BUILD156 = {'en': 'b0bcd791cce1a629fc4d44e5e568cc68832e95f2c1bbcbb1f660580486a965b0', 'fr': 'b0bcd791cce1a629fc4d44e5e568cc68832e95f2c1bbcbb1f660580486a965b0', 'de': '0a66520ff6754facf27e1f422a68825b825a18c1a8bd1a7f30e22476a859ec9d', 'it': 'c3d4a69af8cac21d5a456a8265bc2b7edc9f34a3eda2fc02a6676f18c4f8ddcc', 'es': '28f66141843321683d2dcb9ec571cab1f238c5fcff33e58bde7b63733fabe312'}
+BUILD156 = {'en': '2180d97c0f3fdec5b9b483317625eea48167d1b6053c153bf38ae6bf1cf2b591', 'fr': '2180d97c0f3fdec5b9b483317625eea48167d1b6053c153bf38ae6bf1cf2b591', 'de': 'd59e442316fb61bcbd8e0b317ca82a73021b3a2c1b046faf8cb11fc081e3541c', 'it': 'cc2c061ae25759e81bc73b5ad701bdf9e73ea10328e35a427008a998d9c6615d', 'es': 'a1eef251ff6b83b459b57a2b2c325a1ee943046e379fe435295fde8f8a615715'}
+BUILD157 = {'en': '3065c414469e6203202edfcc45506d23e26aa3c67b52627d152957c815db1165', 'fr': '3065c414469e6203202edfcc45506d23e26aa3c67b52627d152957c815db1165', 'de': '289887f86e23b7bc037e1003c5b0b145f9aece5a87b9e13eb8826d02fe749572', 'it': 'c3d4a69af8cac21d5a456a8265bc2b7edc9f34a3eda2fc02a6676f18c4f8ddcc', 'es': '28f66141843321683d2dcb9ec571cab1f238c5fcff33e58bde7b63733fabe312'}
 
 
 def check(path, expected=None):
@@ -215,13 +219,18 @@ def run(args):
         enemy_targets.apply(image, mod)
         party_tactics.apply(image, mod)
         print("155", args.language, check(image, None if args.custom else BUILD155[args.language]))
-        earlier, written = written, modifiers.apply(image, zig, tmp, mod, 156, written, difficulties.translation(written, args.language))
+        patty.apply(image, mod.asm)
+        skill_title.apply(image, mod)
+        written = item_sparkles.apply(image, zig, tmp, mod, written, args.language)
+        pages = new_game.apply(image, zig, tmp, mod, args.language)
+        print("156", args.language, check(image, None if args.custom else BUILD156[args.language]))
+        earlier, written = written, modifiers.apply(image, zig, tmp, mod, 157, written, difficulties.translation(written, args.language))
         quest_markers.connect(image, mod, written, earlier)
+        new_game.apply(image, zig, tmp, mod, args.language, 157, pages)
         places = rebalance.apply(image, zig, tmp, mod, written["rebalanced"])
         two_weapons.apply(image, zig, tmp, mod, written["rebalanced"], *places)
-        new_game.apply(image, zig, tmp, mod, args.language)
         difficulties.apply(image, clean, zig, tmp, mod, args.language)
-        print("156", args.language, check(image, None if args.custom else BUILD156[args.language]))
+        print("157", args.language, check(image, None if args.custom else BUILD157[args.language]))
         if args.custom:
             count = apply(image, customize.edits(image))
             print(f"Custom table edits: {count}")
@@ -247,12 +256,12 @@ if __name__ == "__main__":
     parser.add_argument("clean", type=Path, help="Local clean EU .nds file")
     parser.add_argument("base", type=Path, help="Public v0.11.0 (build 126) xdelta")
     parser.add_argument("output", type=Path, help="New .xdelta for the clean European (YDQP) or North American (YDQE) game")
-    parser.add_argument("--language", choices=tuple(BUILD156), default="en", help="Match the DS firmware language")
+    parser.add_argument("--language", choices=tuple(BUILD157), default="en", help="Match the DS firmware language")
     parser.add_argument("--zig", default="zig")
     parser.add_argument("--xdelta", default="xdelta3")
     parser.add_argument("--work", type=Path, help="Existing folder for temporary files")
     parser.add_argument("--custom", action="store_true",
-                        help="Use customize.py and allow changed 127/128/129/130/137/138/139/140/141/142/143/144/145/146/147/148/149/150/151/152/153/154/155/156 output hashes")
+                        help="Use customize.py and allow changed 127/128/129/130/137/138/139/140/141/142/143/144/145/146/147/148/149/150/151/152/153/154/155/156/157 output hashes")
     try:
         run(parser.parse_args())
     except (OSError, ValueError, subprocess.CalledProcessError) as err:

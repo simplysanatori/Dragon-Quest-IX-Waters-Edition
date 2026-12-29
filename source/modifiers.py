@@ -1,7 +1,8 @@
 """Build 147: the Modifiers menu in Misc., see native/modifiers147.c for the menu itself. Builds
 150 and 151 put a longer version with three more rows in its place, and 155 one with a page for the quest
 markers, see quest_markers.py.
-Build 156 has other choices for Difficulty, see difficulties.py.
+Build 156 has one more row on that page, for the sparkle over items, see item_sparkles.py, and Build 157 other
+choices for Difficulty, see difficulties.py.
 
 This puts the code into the game and connects it: the row in Misc., the save, and one place in the
 game for each modifier."""
@@ -78,7 +79,7 @@ SECTIONS {{
   . = {REST:#x}; .rest : {{ *(.rest) . = ALIGN(4); }}
   . = {OLD:#x}; .old : {{ *(.old) . = ALIGN(4); }}
   . = {FRENCH:#x}; .french : {{ *(.tips_fr) . = ALIGN(4); }}
-  . = {PAGE:#x}; .page : {{ *(.page) . = ALIGN(4); }}
+  . = {PAGE:#x}; .page : {{ *(.page) *(.tips_page) . = ALIGN(4); }}
   . = {NAMES:#x}; .names : {{ *(.names) . = ALIGN(16); }}
   /DISCARD/ : {{ *(.ARM.*) *(.comment) *(.note*) *(.eh_frame*) }}
 }}
@@ -89,7 +90,7 @@ SECTIONS {{
         run("objcopy", "-O", "binary", f"--only-section=.{name}", folder / "modifiers.elf", folder / f"{name}.bin")
         parts.append((folder / f"{name}.bin").read_bytes())
     code = asm("push {r4-r11,lr}; b 0x02156084", CODE) + parts[0]
-    names = API + ["rebalanced"] * (build > 155)
+    names = API + ["rebalanced"] * (build > 156)
     api = struct.unpack_from(f"<{len(names) + 3}I", parts[0])
     assert api[0] == 0x37343142 and api[-2] == STATE and api[-1] <= CODE_END
     return code, parts[1:], dict(zip(names, api[1:]))

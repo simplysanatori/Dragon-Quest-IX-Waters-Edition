@@ -2,9 +2,11 @@
 
 [English](README.md) · [Index du code](history/README.md) · [Installation pour jouer](../INSTALL.md#français)
 
-Ce dossier contient le code du mod. **Pour reconstruire la version 156, utilise le patch public de la version 126 (v0.11.0) et ta copie européenne du jeu d’origine.** L’assistant actuel v0.11.23 distribue la version 155. Le script la vérifie avant de passer à la version 156.
+Ce dossier contient le code du mod. **Pour reconstruire la version 157, utilise le patch public de la version 126 (v0.11.0) et ta copie européenne du jeu d’origine.** L’assistant actuel v0.11.24 distribue la version 156. Le script la vérifie avant de passer à la version 157.
 
-La v156 ajoute les quatre difficultés : leurs tables viennent de [difficulties.py](difficulties.py) et [balance_patch.py](balance_patch.py), et [difficulty156.c](native/difficulty156.c) passe de l’une à l’autre. [rebalance.py](rebalance.py) et [rebalance156.c](native/rebalance156.c) contiennent les boss, les talents passifs et l’IA d’Équil.+, et [two_weapons.py](two_weapons.py), [two_weapons156.c](native/two_weapons156.c) et [left_hand.py](left_hand.py) les deux armes ou boucliers. [new_game.py](new_game.py), [new_game156.c](native/new_game156.c) et [hero_moves.py](hero_moves.py) demandent les vitesses et la difficulté dans une nouvelle partie. Les mouvements et les chiffres du jeu d’origine sont créés à partir du jeu du joueur pendant la compilation.
+La v157 ajoute les quatre difficultés : leurs tables viennent de [difficulties.py](difficulties.py) et [balance_patch.py](balance_patch.py), et [difficulty156.c](native/difficulty156.c) passe de l’une à l’autre. [rebalance.py](rebalance.py) et [rebalance156.c](native/rebalance156.c) contiennent les boss, les talents passifs et l’IA d’Équil.+, et [two_weapons.py](two_weapons.py), [two_weapons156.c](native/two_weapons156.c) et [left_hand.py](left_hand.py) les deux armes ou boucliers. [new_game.py](new_game.py), [new_game157.c](native/new_game157.c) et [hero_moves.py](hero_moves.py) demandent les vitesses et la difficulté dans une nouvelle partie. Les mouvements et les chiffres du jeu d’origine sont créés à partir du jeu du joueur pendant la compilation.
+
+La v156 intègre [patty.py](patty.py) (PR #40 : seconde vocation conservée chez Tulipe), [new_game.py](new_game.py) / [hero_moves.py](hero_moves.py) / `native/new_game156.c` (PR #41 : réglages de vitesses et difficulté au début d’une nouvelle partie avec aperçus animés), [skill_title.py](skill_title.py) (PR #43 : fond de barre de titre L/R après montée de niveau) et [item_sparkles.py](item_sparkles.py) / `native/modifiers156.c` (PR #44 : 5ᵉ ligne Scintillement dans Marqueurs, profondeur derrière les murs et alignement armoires).
 
 La v155 intègre [quest_bubbles.py](quest_bubbles.py) et [quest_markers.py](quest_markers.py) (PR #36 : bulles de quêtes PNJ/cartes et 4ᵉ page Marqueurs dans Modificateurs via `native/modifiers155.c`), [enemy_targets.py](enemy_targets.py) (PR #38 : 78 règles d’IA ennemie étendues à 6 membres) et [party_tactics.py](party_tactics.py) (PR #39 : IA Tactique alliée étendue aux personnages 5 et 6).
 
@@ -37,8 +39,10 @@ py -3.12 -m venv ../../work/venv
 | SHA-256 | Valeur attendue |
 | --- | --- |
 | Jeu d’origine | `f305494b1059b2bea0b253777f660018b4cc5e74c43ac422732de6bbe7a63b1f` |
-| Jeu en version 156 (EN / FR) | `b0bcd791cce1a629fc4d44e5e568cc68832e95f2c1bbcbb1f660580486a965b0` |
-| Patch de la version 156 (EN / FR) | `1b4eeb49f6b46b41027c0132ea752c8522847fb8fbf372f689532e29c0f19f97` |
+| Jeu en version 156 (EN / FR) | `3065c414469e6203202edfcc45506d23e26aa3c67b52627d152957c815db1165` |
+| Patch de la version 156 (EN / FR) | `b3b1c110cf5d6668530ff319ff57229678f8823a5be0a6586947aa0796f44021` |
+| Jeu en version 156 (EN / FR) | `2180d97c0f3fdec5b9b483317625eea48167d1b6053c153bf38ae6bf1cf2b591` |
+| Patch v0.11.24 publié | `b86481cfd3b21104427e50bb919965c616094e8aab3b7002c2eb0fd28904729d` |
 
 Le script vérifie les fichiers d’entrée, les versions intermédiaires et le résultat après réapplication du patch. Un autre encodeur xdelta peut produire un patch différent pour un jeu identique. Les images temporaires restent dans le dossier de sortie ou le dossier indiqué avec `--work`, puis sont supprimées. Aucune sauvegarde ni aucun émulateur ne sont nécessaires.
 
