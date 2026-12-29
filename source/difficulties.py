@@ -66,7 +66,7 @@ PLUS = {
 }
 
 # The Thief's own skills in Rebalanced+: Treasure Eye Land instead of Nose for Treasure at 42 points, and at 100
-# Dually Deadly from Dragon Quest XI. While Thief is one of their vocations, the second weapon does full damage, see
+# Dually Deadly from Dragon Quest XI. The second weapon then does full damage with any vocation, see
 # native/two_weapons153.c. The Spanish name is the one of Dragon Quest XI, the French, German and Italian are drafts.
 AT_42, AT_100, TREASURE_EYE_LAND = 159, 163, 213
 LEARNS = 23     # A new message, the game has them up to 22
