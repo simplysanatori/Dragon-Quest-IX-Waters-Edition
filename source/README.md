@@ -41,8 +41,8 @@ py -3.12 -m venv ../../work/venv
 | SHA-256 | Expected value |
 | --- | --- |
 | Clean game | `f305494b1059b2bea0b253777f660018b4cc5e74c43ac422732de6bbe7a63b1f` |
-| Build 158 game (EN / FR) | `1921fc6d897d1fda215c5494c6fd582baba5403a298d4fbbab6d29ecb73dac31` |
-| Build 158 patch (EN / FR) | `5612a790d0e3ee0f73bdb5b0ed47f61e11f111f93ae8f600fa5b20c30f2059b7` |
+| Build 158 game (EN / FR) | `40afd4906fd3cce360c5519ba4b68787fc1641568d8c386f0b94790d38ceeb2c` |
+| Build 158 patch (EN / FR) | `46cc7fbf1fb8bad275756aeb668611323a6e181feca6297ac7da04d3d241dbaa` |
 | Build 157 game (EN / FR) | `7d1e68133dc7a55f0bab12caaee4dbb4a44c7cae1721443fb11a5ba8d145a3e5` |
 | Published v0.11.25 patch (EN / FR) | `1d5900fbc7807621963884da52865700a122f8a8121747dbebd20480163ef3ff` |
 
