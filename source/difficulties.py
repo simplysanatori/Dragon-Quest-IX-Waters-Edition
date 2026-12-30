@@ -365,7 +365,7 @@ LEAVE = {
 # native/difficulty156.c and the gates go into a part of the extra memory that nothing uses, and what it reads into
 # another one. New blocks of the ARM9 file take them there.
 CODE, DATA, ROOM = 0x02700000, 0x0277F000, 0x1000
-API = "open person changed save load vocation early notice stay".split()
+API = "open person changed save load vocation early notice stay dress".split()
 TREES, TREES_SIZE = 0x020EE758, 65              # Each vocation's five trees
 CLEAN_WEAPONS, WEAPONS = 0x020DD1AC, 0x020DD1E8  # Which weapons they can use: a function in the clean game, then a list
 WATERS_SPELLS = 0x027C1000
@@ -401,6 +401,7 @@ SECOND = {0x027B0000: ("save", "cmp r0,#0; beq 0x027B0040"), 0x027B0058: ("load"
           0x027B0478: ("vocation", "push {r11,lr}; cmp r0,#0")}
 ALLTRADES = 0x027B6BE0
 READ = 0x027C6AA8, 0x023DA6C0
+DRESS = 0x021B35E0      # Where the game clears someone's gear before it reads it
 EXP = 0x1718            # In water/btl*.bin: battles give twice the EXP
 
 
@@ -544,7 +545,7 @@ def apply(source, clean, zig, work, mod, language):
 
     # The six cards on the field open and close with the four of the original game. With 233 or 234 in one of the
     # first four places there can be fewer of those, and the cards stayed shut. Now they follow the last one there is.
-    ovs = rom.loadArm9Overlays([2, 3])
+    ovs = rom.loadArm9Overlays([2, 3, 17])
     for number, place in ((2, 0x0216E450), (3, 0x02180D90), ("water/walk6.bin", 0x150), ("water/qmark.bin", 0x29490)):
         data, base = (ovs[number].data, ovs[number].ramAddress) if type(number) is int else (rom.getFileByName(number), 0)
         data = bytearray(data)
@@ -554,6 +555,14 @@ def apply(source, clean, zig, work, mod, language):
             rom.files[ovs[number].fileID] = ovs[number].save(compress=ovs[number].compressed)
         else:
             rom.setFileByName(number, bytes(data))
+
+    # Just before someone's gear is read: what they can't use goes in the bag
+    here = step("push {r4,lr}; add r1,sp,#20; ldr r2,[sp,#16]; ldr r3,[sp,#12]; ldr r12,[pc,#4]; blx r12; pop {r4,pc}; "
+                f".word {to['dress']}")
+    data = bytearray(ovs[17].data)
+    mod._patch_buf142(data, ovs[17].ramAddress, DRESS, asm("bl 0x02083518", DRESS), asm(f"bl {here}", DRESS), "gear")
+    ovs[17].data = bytes(data)
+    rom.files[ovs[17].fileID] = ovs[17].save(compress=ovs[17].compressed)
     table = rom.loadArm9Overlays()
     for number in ovs:
         table[number].compressedSize = ovs[number].compressedSize
